@@ -8,6 +8,8 @@ export default defineConfig({
   // percorsi relativi: l'app funziona sotto qualsiasi prefisso (es. https://<LAN_IP>/scrigno/)
   base: './',
   plugins: [svelte()],
+  // identificativo della build: cambia il nome della cache del service worker a ogni versione
+  define: { __BUILD__: JSON.stringify(Date.now().toString(36)) },
   resolve: {
     // kdbxweb usa "crypto" e "@xmldom/xmldom" solo sotto Node: nel browser usa WebCrypto e il DOMParser nativo.
     // Li sostituiamo con un modulo vuoto, così non finiscono nel bundle.

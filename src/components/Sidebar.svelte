@@ -1,6 +1,7 @@
 <script>
   import Icon from './Icon.svelte';
-  let { vault, filter, onfilter, onlock, counts } = $props();
+  let { vault, filter, onfilter, onlock, counts, save, onnewgroup, onretry, ondownloadcopy } = $props();
+  const hhmm = (d) => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   const is = (f) => filter.type === f.type && filter.id === f.id;
 </script>
 
@@ -25,8 +26,8 @@
     </button>
   </div>
 
+  <h2 class="with-action">Gruppi <button class="mini" onclick={onnewgroup} title="Nuovo gruppo" aria-label="Nuovo gruppo"><Icon name="plus" size={14} /></button></h2>
   {#if vault.groups.length}
-    <h2>Gruppi</h2>
     <div class="section">
       {#each vault.groups as g (g.id)}
         <button class:active={is({ type: 'group', id: g.id })} style:--d={g.depth} class="indent"
@@ -49,6 +50,16 @@
   {/if}
 
   <div class="spacer"></div>
+  <div class="save {save.kind}" role="status">
+    {#if save.kind === 'saving'}<span class="dot"></span> Salvataggio…
+    {:else if save.kind === 'ok'}<Icon name="cloud" size={16} /> Salvato alle {hhmm(save.at)}
+    {:else if save.kind === 'error'}<Icon name="alert" size={16} /> <span title={save.message}>Non salvato</span> <button class="link" onclick={onretry}>Riprova</button>
+    {:else if save.kind === 'local'}<Icon name="alert" size={16} /> Modifiche solo in memoria <button class="link" onclick={ondownloadcopy}>Scarica copia</button>
+    {:else if vault.source.kind === 'server'}<Icon name="cloud" size={16} /> Sul server
+    {:else if vault.source.kind === 'demo'}<Icon name="file" size={16} /> Archivio di prova (non si salva)
+    {:else}<Icon name="file" size={16} /> File locale
+    {/if}
+  </div>
   <button class="lock" onclick={onlock} title="Blocca (Alt+L)"><Icon name="lock" /> <span>Blocca</span></button>
 </nav>
 
@@ -77,4 +88,13 @@
   .indent { padding-left: calc(10px + var(--d) * 16px); }
   .spacer { flex: 1; min-height: 16px; }
   .lock { color: var(--muted); }
+  .with-action { display: flex; align-items: center; justify-content: space-between; }
+  .mini { width: auto; padding: 2px; border-radius: 6px; color: var(--faint); }
+  .mini:hover { color: var(--accent); }
+  .save { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; font-size: 12.5px; color: var(--muted); }
+  .save.error, .save.local { color: var(--warn); }
+  .save .link { width: auto; padding: 0; color: var(--accent); font-size: 12.5px; text-decoration: underline; }
+  .save .link:hover { background: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
 </style>

@@ -1,8 +1,9 @@
-# Scrigno: password manager web per file KeePass (.kdbx), prototipo in sola lettura.
-# Gli archivi stanno in ./vault (fuori da git, dentro il backup restic di /srv/docker): l'app li elenca e li scarica
-# cifrati, la decifratura avviene nel browser.
-# Raggiungibile solo dalla LAN su https://<LAN_IP>/scrigno/ (HTTPS obbligatorio: senza, il browser
-# non mette a disposizione WebCrypto). Il container serve solo file statici: non vede mai le password.
+# Scrigno: password manager web per file KeePass (.kdbx).
+# Gli archivi stanno in ./vault (fuori da git, dentro il backup restic di /srv/docker): l'app li scarica cifrati,
+# li decifra nel browser e li rimanda cifrati. Il server non vede mai password né contenuto: controlla solo che
+# nessuno sovrascriva modifiche altrui (ETag) e tiene le versioni precedenti in ./vault/.versioni.
+# Raggiungibile solo dalla LAN su https://<LAN_IP>/scrigno/, dietro una password d'accesso (basic auth di Traefik).
+# HTTPS obbligatorio: senza, il browser non mette a disposizione WebCrypto.
 name: scrigno
 
 services:
@@ -16,8 +17,10 @@ services:
     security_opt: [no-new-privileges:true]
     tmpfs:
       - /tmp
+    environment:
+      KEEP_VERSIONS: ${KEEP_VERSIONS:-50}
     volumes:
-      - ./vault:/srv/vault:ro
+      - ./vault:/srv/vault
     networks: [proxy]
     labels:
       - traefik.enable=true
@@ -25,7 +28,11 @@ services:
       - traefik.http.routers.scrigno.rule=Host(`${LAN_IP:?imposta LAN_IP in .env}`) && PathPrefix(`/scrigno`)
       - traefik.http.routers.scrigno.priority=50
       - traefik.http.routers.scrigno.entrypoints=websecure
-      - traefik.http.routers.scrigno.middlewares=lan-only@file,scrigno-slash,scrigno-strip
+      - traefik.http.routers.scrigno.middlewares=lan-only@file,scrigno-auth,scrigno-slash,scrigno-strip
+      # password d'accesso (utente e hash in .env, password in /root/scrigno-web-password.txt): protegge il file cifrato
+      # da chi è sulla rete di casa. Non sostituisce la password principale dell'archivio.
+      - traefik.http.middlewares.scrigno-auth.basicauth.users=${SCRIGNO_AUTH:?imposta SCRIGNO_AUTH in .env}
+      - traefik.http.middlewares.scrigno-auth.basicauth.removeheader=true
       # /scrigno -> /scrigno/ (i percorsi dell'app sono relativi), poi si toglie il prefisso
       - traefik.http.middlewares.scrigno-slash.redirectregex.regex=^(https?://[^/]+/scrigno)$$
       - traefik.http.middlewares.scrigno-slash.redirectregex.replacement=$${1}/

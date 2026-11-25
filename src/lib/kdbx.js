@@ -55,12 +55,12 @@ export async function openDatabase(data, password, keyFile = null) {
 
 // Campi standard di KeePass e campi usati per i codici TOTP: non vanno tra i "campi personalizzati"
 const STANDARD = new Set(['Title', 'UserName', 'Password', 'URL', 'Notes']);
-const OTP_FIELDS = new Set([
+export const OTP_FIELDS = new Set([
   'otp', 'TOTP Seed', 'TOTP Settings',
   'TimeOtp-Secret', 'TimeOtp-Secret-Hex', 'TimeOtp-Secret-Base32', 'TimeOtp-Secret-Base64',
   'TimeOtp-Length', 'TimeOtp-Period', 'TimeOtp-Algorithm'
 ]);
-const FAVORITE_TAGS = new Set(['preferiti', 'preferito', 'favorite', 'favorites', 'favourite', 'starred']);
+export const FAVORITE_TAGS = new Set(['preferiti', 'preferito', 'favorite', 'favorites', 'favourite', 'starred']);
 
 const text = (v) => (v == null ? '' : v instanceof kdbxweb.ProtectedValue ? v.getText() : String(v));
 
@@ -73,6 +73,8 @@ export function mapDatabase(db) {
   const recycleId = db.meta.recycleBinUuid && db.meta.recycleBinUuid.id;
   const groups = [];
   const entries = [];
+  // riferimenti agli oggetti kdbxweb, per la modifica (non reattivi)
+  const refs = { entries: new Map(), groups: new Map([[root.uuid.id, root]]) };
 
   const walk = (group, path, depth) => {
     if (recycleId && group.uuid.id === recycleId) return; // il cestino non si mostra
@@ -80,7 +82,9 @@ export function mapDatabase(db) {
     const myPath = isRoot ? [] : [...path, group.name || 'Senza nome'];
     const g = { id: group.uuid.id, name: group.name || 'Senza nome', path: myPath, depth, count: 0 };
     if (!isRoot) groups.push(g);
+    refs.groups.set(g.id, group);
     for (const e of group.entries) {
+      refs.entries.set(e.uuid.id, e);
       entries.push(mapEntry(e, isRoot ? null : g, myPath));
       if (!isRoot) g.count++;
     }
@@ -101,7 +105,7 @@ export function mapDatabase(db) {
     .sort((a, b) => a.name.localeCompare(b.name, 'it'));
 
   entries.sort((a, b) => a.title.localeCompare(b.title, 'it', { sensitivity: 'base' }));
-  return { name: db.meta.name || '', groups, entries, tags };
+  return { name: db.meta.name || '', groups, entries, tags, refs, rootId: root.uuid.id };
 }
 
 function mapEntry(e, group, groupPath) {
@@ -113,7 +117,8 @@ function mapEntry(e, group, groupPath) {
   }
   custom.sort((a, b) => a.key.localeCompare(b.key, 'it'));
 
-  const otp = parseOtp(Object.fromEntries([...f].filter(([k]) => OTP_FIELDS.has(k)).map(([k, v]) => [k, text(v)])));
+  const otpFields = Object.fromEntries([...f].filter(([k]) => OTP_FIELDS.has(k)).map(([k, v]) => [k, text(v)]));
+  const otp = parseOtp(otpFields);
   const tags = (e.tags || []).map((t) => t.trim()).filter(Boolean);
   const password = f.get('Password');
   const times = e.times || {};
@@ -128,6 +133,7 @@ function mapEntry(e, group, groupPath) {
     hasPassword: text(password).length > 0,
     custom,
     otp,
+    otpRaw: otpFields.otp || '',
     tags: tags.filter((t) => !FAVORITE_TAGS.has(t.toLowerCase())),
     favorite: tags.some((t) => FAVORITE_TAGS.has(t.toLowerCase())),
     attachments: [...(e.binaries ? e.binaries.keys() : [])],

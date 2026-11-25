@@ -3,17 +3,25 @@
   import Sidebar from './components/Sidebar.svelte';
   import EntryList from './components/EntryList.svelte';
   import EntryDetail from './components/EntryDetail.svelte';
+  import EntryEditor from './components/EntryEditor.svelte';
   import Icon from './components/Icon.svelte';
-  import { search } from './lib/search.js';
+  import { mapDatabase } from './lib/kdbx.js';
+  import { search, indexEntries } from './lib/search.js';
+  import { entryForm, saveEntry, deleteEntry, createGroup, attachmentData } from './lib/edit.js';
+  import { pushVault } from './lib/sync.js';
   import { ui, clearClipboard, showToast } from './lib/ui.svelte.js';
 
   const AUTO_LOCK_MINUTES = 5;
 
+  // l'archivio aperto (oggetto kdbxweb): non reattivo, lo si legge attraverso "vault"
+  let db = null;
   // $state.raw: le voci contengono valori protetti (ProtectedValue) che non vanno resi "reattivi"
   let vault = $state.raw(null);
   let filter = $state({ type: 'all' });
   let query = $state('');
   let selectedId = $state(null);
+  let editing = $state(null); // null | { id: string|null, form }
+  let save = $state({ kind: 'idle' }); // idle | saving | ok | error | local
   let sidebarOpen = $state(false);
   let showDetail = $state(false); // su schermi stretti: elenco oppure dettaglio
   let searchInput = $state();
@@ -46,21 +54,32 @@
 
   // su schermi larghi seleziona sempre una voce, se ce ne sono
   $effect(() => {
-    if (!vault) return;
+    if (!vault || editing) return;
     if (!visible.some((e) => e.id === selectedId)) selectedId = visible[0]?.id ?? null;
   });
 
-  function unlocked(v) {
-    vault = v;
+  function remap() {
+    const m = mapDatabase(db);
+    indexEntries(m.entries);
+    vault = { ...m, fileName: vault.source.name, source: vault.source };
+  }
+
+  function unlocked({ db: opened, map, source }) {
+    db = opened;
+    vault = { ...map, fileName: source.name, source };
     filter = { type: 'all' };
     query = '';
     selectedId = null;
+    editing = null;
+    save = { kind: 'idle' };
     showDetail = false;
-    if (v.demo) showToast('Archivio di prova aperto');
+    if (source.kind === 'demo') showToast('Archivio di prova aperto: le modifiche non vengono salvate');
   }
 
   function lock(reason) {
+    db = null;
     vault = null;
+    editing = null;
     query = '';
     selectedId = null;
     sidebarOpen = false;
@@ -69,16 +88,108 @@
     if (reason) showToast(reason);
   }
 
+  // --- salvataggio: una scrittura alla volta, nell'ordine delle modifiche
+  let queue = Promise.resolve();
+  function persist() {
+    if (vault.source.kind !== 'server') { save = { kind: 'local' }; return Promise.resolve(); }
+    const current = db;
+    const source = vault.source;
+    queue = queue.then(async () => {
+      if (db !== current) return; // archivio bloccato o cambiato nel frattempo
+      save = { kind: 'saving' };
+      try {
+        const { merged } = await pushVault(current, source);
+        if (db !== current) return;
+        save = { kind: 'ok', at: new Date() };
+        if (merged) { remap(); showToast('Unite le modifiche fatte nel frattempo da un altro dispositivo'); }
+      } catch (e) {
+        if (db === current) save = { kind: 'error', message: e.message };
+        showToast(e.message, 'error');
+      }
+    });
+    return queue;
+  }
+
+  async function downloadCopy() {
+    const data = await db.save();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
+    a.download = vault.source.name.replace(/\.kdbx$/i, '') + '.kdbx';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }
+
+  function downloadAttachment(name) {
+    const data = attachmentData(vault.refs, selectedId, name);
+    if (!data) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data]));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }
+
+  // --- modifica
+  function startEdit(id) {
+    const entry = id ? vault.entries.find((e) => e.id === id) : null;
+    const group = filter.type === 'group' ? filter.id : vault.rootId;
+    editing = { id, form: entryForm(entry, group) };
+    showDetail = true;
+  }
+
+  async function commitEdit(form, files) {
+    try {
+      const id = await saveEntry(db, vault.refs, editing.id, form, files);
+      editing = null;
+      remap();
+      if (!visible.some((e) => e.id === id)) { filter = { type: 'all' }; query = ''; }
+      selectedId = id;
+      persist();
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  }
+
+  function removeEntry() {
+    const entry = vault.entries.find((e) => e.id === editing.id);
+    if (!confirm(`Spostare "${entry?.title}" nel cestino dell'archivio?`)) return;
+    deleteEntry(db, vault.refs, editing.id);
+    editing = null;
+    selectedId = null;
+    showDetail = false;
+    remap();
+    persist();
+    showToast('Voce spostata nel cestino');
+  }
+
+  function newGroup() {
+    const name = prompt(filter.type === 'group' ? 'Nome del nuovo gruppo (dentro quello selezionato)' : 'Nome del nuovo gruppo');
+    if (!name || !name.trim()) return;
+    const id = createGroup(db, vault.refs, name, filter.type === 'group' ? filter.id : vault.rootId);
+    remap();
+    filter = { type: 'group', id };
+    persist();
+  }
+
   function select(id) {
+    if (editing) return;
     selectedId = id;
     showDetail = true;
   }
 
   function setFilter(f) {
+    if (editing) return;
     filter = f;
     sidebarOpen = false;
     showDetail = false;
   }
+
+  // avviso se si chiude la pagina con un salvataggio in corso o non riuscito
+  $effect(() => {
+    const warn = (ev) => { if (save.kind === 'saving' || save.kind === 'error' || save.kind === 'local' || editing) { ev.preventDefault(); ev.returnValue = ''; } };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  });
 
   // blocco automatico dopo qualche minuto senza attività
   $effect(() => {
@@ -95,15 +206,21 @@
   });
 
   function keydown(ev) {
-    if (!vault) return;
-    const typing = ev.target instanceof HTMLInputElement && ev.target !== searchInput;
-    if ((ev.key === 'k' && (ev.ctrlKey || ev.metaKey)) || (ev.key === '/' && !typing && ev.target !== searchInput)) {
+    if (!vault || editing) return;
+    const t = ev.target;
+    const typing = (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) && t !== searchInput;
+    const inSearch = t === searchInput;
+    if ((ev.key === 'k' && (ev.ctrlKey || ev.metaKey)) || (ev.key === '/' && !typing && !inSearch)) {
       ev.preventDefault();
       searchInput?.focus();
       searchInput?.select();
     } else if (ev.altKey && ev.code === 'KeyL') {
       ev.preventDefault();
       lock('Archivio bloccato');
+    } else if (!typing && !inSearch && !ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.key === 'n' || ev.key === 'e')) {
+      ev.preventDefault();
+      if (ev.key === 'n') startEdit(null);
+      else if (selectedId) startEdit(selectedId);
     } else if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !typing) {
       ev.preventDefault();
       const i = visible.findIndex((e) => e.id === selectedId);
@@ -122,19 +239,25 @@
 {#if !vault}
   <Unlock onunlocked={unlocked} />
 {:else}
-  <div class="app" class:detail-open={showDetail} class:sidebar-open={sidebarOpen}>
+  <div class="app" class:detail-open={showDetail} class:sidebar-open={sidebarOpen} class:editing={!!editing}>
     <div class="side">
-      <Sidebar {vault} {filter} {counts} onfilter={setFilter} onlock={() => lock('Archivio bloccato')} />
+      <Sidebar {vault} {filter} {counts} {save} onfilter={setFilter} onlock={() => lock('Archivio bloccato')}
+        onnewgroup={newGroup} onretry={persist} ondownloadcopy={downloadCopy} />
     </div>
     <button class="scrim" aria-label="Chiudi" onclick={() => (sidebarOpen = false)}></button>
     <div class="col-list">
       <EntryList entries={visible} {selectedId} onselect={select} bind:query bind:searchInput title={listTitle}
-        onmenu={() => (sidebarOpen = true)} />
+        onmenu={() => (sidebarOpen = true)} onnew={() => startEdit(null)} />
     </div>
     <div class="col-detail">
-      {#if selected}
+      {#if editing}
+        {#key editing}
+          <EntryEditor initial={editing.form} groups={vault.groups} rootId={vault.rootId} isNew={!editing.id}
+            onsave={commitEdit} oncancel={() => { editing = null; if (!selectedId) showDetail = false; }} ondelete={removeEntry} />
+        {/key}
+      {:else if selected}
         {#key selected.id}
-          <EntryDetail entry={selected} onback={() => (showDetail = false)} />
+          <EntryDetail entry={selected} onback={() => (showDetail = false)} onedit={() => startEdit(selected.id)} ondownload={downloadAttachment} />
         {/key}
       {:else}
         <div class="placeholder"><Icon name="lock" size={40} /><p>Seleziona una voce</p></div>
@@ -154,6 +277,8 @@
   .side, .col-list, .col-detail { min-height: 0; height: 100%; }
   .col-detail { overflow: hidden; background: var(--bg); }
   .scrim { display: none; }
+  /* durante la modifica elenco e categorie restano visibili ma inattivi */
+  .editing .side, .editing .col-list { opacity: .55; pointer-events: none; }
   .placeholder { height: 100%; display: grid; place-content: center; justify-items: center; color: var(--faint); gap: 4px; }
 
   /* tablet: la barra laterale diventa un pannello a scomparsa */

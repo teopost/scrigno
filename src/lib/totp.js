@@ -21,6 +21,32 @@ export function base32Decode(input) {
   return new Uint8Array(out);
 }
 
+export function base32Encode(bytes) {
+  let bits = 0;
+  let value = 0;
+  let out = '';
+  for (const b of bytes) {
+    value = (value << 8) | b;
+    bits += 8;
+    while (bits >= 5) {
+      out += B32[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) out += B32[(value << (5 - bits)) & 31];
+  return out;
+}
+
+/** URI otpauth:// per una configurazione (formato del campo "otp" di KeePassXC). */
+export function otpUri(cfg, label = 'Scrigno', issuer = '') {
+  const p = new URLSearchParams({ secret: base32Encode(cfg.secret), period: String(cfg.period), digits: String(cfg.digits) });
+  const algo = cfg.algorithm.replace('-', '');
+  if (algo !== 'SHA1') p.set('algorithm', algo);
+  if (cfg.steam) p.set('encoder', 'steam');
+  if (issuer) p.set('issuer', issuer);
+  return `otpauth://totp/${encodeURIComponent(label)}?${p}`;
+}
+
 const hexDecode = (h) => new Uint8Array((h.replace(/\s/g, '').match(/../g) || []).map((b) => parseInt(b, 16)));
 const b64Decode = (s) => Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0));
 const ALGOS = { SHA1: 'SHA-1', SHA256: 'SHA-256', SHA512: 'SHA-512' };

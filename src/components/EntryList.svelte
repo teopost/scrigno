@@ -3,7 +3,7 @@
   import Icon from './Icon.svelte';
   import { hostOf } from '../lib/search.js';
 
-  let { entries, selectedId, onselect, query = $bindable(), title, onmenu, searchInput = $bindable() } = $props();
+  let { entries, selectedId, onselect, query = $bindable(), title, onmenu, onnew, searchInput = $bindable() } = $props();
 
   // la voce selezionata resta visibile quando ci si muove con le frecce
   $effect(() => {
@@ -18,6 +18,7 @@
       <button class="menu" onclick={onmenu} aria-label="Categorie"><Icon name="menu" /></button>
       <h1>{title}</h1>
       <span class="count">{entries.length}</span>
+      <button class="new" onclick={onnew} title="Nuova voce (N)" aria-label="Nuova voce"><Icon name="plus" /></button>
     </div>
     <label class="search">
       <Icon name="search" size={16} />
@@ -56,6 +57,8 @@
   .count { font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
   .menu { display: none; border: 0; background: none; padding: 6px; border-radius: 8px; cursor: pointer; color: var(--muted); }
   .menu:hover { background: var(--surface-2); }
+  .new { display: grid; border: 0; background: var(--accent); color: var(--accent-text); width: 30px; height: 30px; place-items: center; border-radius: 9px; cursor: pointer; margin-left: 4px; }
+  .new:hover { filter: brightness(1.08); }
   .search {
     display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 10px; padding: 0 10px;
     color: var(--faint); border: 1px solid transparent; transition: border-color .15s, box-shadow .15s;

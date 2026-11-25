@@ -1,6 +1,7 @@
 <script>
   import { openDatabase, mapDatabase, describeError } from '../lib/kdbx.js';
   import { indexEntries } from '../lib/search.js';
+  import { fetchVault } from '../lib/sync.js';
   import Icon from './Icon.svelte';
 
   let { onunlocked } = $props();
@@ -58,14 +59,16 @@
     return { name: f.name, data: await f.arrayBuffer() };
   }
   async function pickDb(ev) {
-    const f = ev.currentTarget.files?.[0];
+    const input = ev.currentTarget;
+    const f = input.files?.[0];
+    input.value = '';
     if (f) choose(await readFile(f));
-    ev.currentTarget.value = '';
   }
   async function pickKey(ev) {
-    const f = ev.currentTarget.files?.[0];
+    const input = ev.currentTarget;
+    const f = input.files?.[0];
+    input.value = '';
     if (f) keyFile = await readFile(f);
-    ev.currentTarget.value = '';
   }
   async function useDemo() {
     error = '';
@@ -83,12 +86,6 @@
     if (f) choose(await readFile(f));
   }
 
-  async function fetchServerFile(name) {
-    const r = await fetch(VAULT + encodeURIComponent(name), { cache: 'no-store' });
-    if (!r.ok) throw new Error(`Impossibile leggere ${name} dal server (errore ${r.status})`);
-    return r.arrayBuffer();
-  }
-
   async function unlock(ev) {
     ev.preventDefault();
     if (!file || busy) return;
@@ -96,13 +93,17 @@
     error = '';
     try {
       // dal server si scarica a ogni sblocco: si apre sempre la versione più recente
-      const data = file.server ? await fetchServerFile(file.name) : file.data.slice(0);
+      const remote = file.server ? await fetchVault(file.name) : null;
+      const data = remote ? remote.data : file.data.slice(0);
       const db = await openDatabase(data, password, keyFile ? keyFile.data.slice(0) : null);
       const m = mapDatabase(db);
       indexEntries(m.entries);
       password = '';
       if (file.server) remember(file.name);
-      onunlocked({ ...m, fileName: file.name, demo: !!file.demo, server: !!file.server });
+      const source = remote
+        ? { kind: 'server', name: file.name, etag: remote.etag, mtime: remote.mtime }
+        : { kind: file.demo ? 'demo' : 'local', name: file.name };
+      onunlocked({ db, map: m, source });
     } catch (e) {
       error = e.code ? describeError(e) : e.message;
       queueMicrotask(() => pwInput?.select());

@@ -6,7 +6,7 @@
   import { copy } from '../lib/ui.svelte.js';
   import { hostOf, safeHref } from '../lib/search.js';
 
-  let { entry, onback } = $props();
+  let { entry, onback, onedit, ondownload } = $props();
 
   // campi protetti mostrati in chiaro (si azzera cambiando voce grazie al {#key} nel genitore)
   let shown = $state({});
@@ -20,6 +20,7 @@
 <article class="detail">
   <div class="bar">
     <button class="back" onclick={onback}><Icon name="back" /> Voci</button>
+    <button class="edit" onclick={onedit}><Icon name="edit" size={16} /> Modifica</button>
   </div>
 
   <header>
@@ -28,6 +29,7 @@
       <h1>{entry.title}{#if entry.favorite}<Icon name="star" size={18} class="fav" />{/if}</h1>
       {#if entry.groupPath.length}<p class="path"><Icon name="folder" size={14} /> {entry.groupPath.join(' › ')}</p>{/if}
     </div>
+    <button class="edit wide" onclick={onedit} title="Modifica (E)"><Icon name="edit" size={16} /> Modifica</button>
   </header>
 
   {#if expired}
@@ -97,7 +99,9 @@
     <h2>Allegati</h2>
     <div class="card">
       {#each entry.attachments as a}
-        <div class="row"><Icon name="paperclip" size={16} /> <span class="value">{a}</span></div>
+        <div class="row"><Icon name="paperclip" size={16} /> <span class="value">{a}</span>
+          <button class="ic" onclick={() => ondownload(a)} title="Scarica"><Icon name="download" /></button>
+        </div>
       {/each}
     </div>
   {/if}
@@ -114,7 +118,10 @@
 
 <style>
   .detail { height: 100%; overflow-y: auto; padding: 28px clamp(16px, 4vw, 48px) 40px; max-width: 820px; }
-  .bar { display: none; margin: -12px 0 12px; }
+  .bar { display: none; margin: -12px 0 12px; justify-content: space-between; }
+  .edit { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); border-radius: 9px; padding: 7px 12px; cursor: pointer; font-size: 14px; font-weight: 550; color: var(--text); }
+  .edit:hover { border-color: var(--accent); color: var(--accent); }
+  .wide { margin-left: auto; flex: none; }
   .back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 6px 4px; font-weight: 550; }
   header { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
   .head { min-width: 0; }
@@ -140,5 +147,5 @@
   .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
   .warn { display: flex; gap: 8px; align-items: center; color: var(--warn); margin: -8px 0 16px; font-size: 14px; }
   footer { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--faint); }
-  @media (max-width: 700px) { .bar { display: block; } .detail { padding-top: 20px; } }
+  @media (max-width: 700px) { .bar { display: flex; } .wide { display: none; } .detail { padding-top: 20px; } }
 </style>
