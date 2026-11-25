@@ -5,6 +5,15 @@ ricerca istantanea, dettaglio della voce, codici 2FA, tema chiaro e scuro, layou
 
 **Stato: prototipo in sola lettura.** Apre e mostra l'archivio, ma non lo modifica.
 
+## Archivi sul server
+I file `.kdbx` stanno nella cartella `vault/` accanto a `compose.yaml` (fuori da git, dentro il backup restic di /srv/docker),
+montata in sola lettura nel container. L'app li elenca, preseleziona l'ultimo usato e lo scarica a ogni sblocco,
+così apre sempre la versione più recente: basta scrivere la password. Il file viaggia cifrato e si decifra nel browser.
+In alternativa si può aprire un file dal proprio dispositivo, che non viene caricato sul server.
+
+Permessi: `chgrp -R 101 vault && chmod 750 vault && chmod 640 vault/*.kdbx` (101 è l'utente nginx del container).
+Non mettere i file chiave nella stessa cartella: chi ha il file e la chiave deve indovinare solo la password.
+
 ## Sicurezza
 - Il file `.kdbx` viene **decifrato solo nel browser** (kdbxweb + Argon2 in WebAssembly con hash-wasm).
   Il server serve solo file statici: non riceve mai la password principale né il contenuto.

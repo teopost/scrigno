@@ -9,5 +9,6 @@ RUN npm test && npm run build
 # Servizio: nginx non privilegiato con i soli file statici
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx-headers.conf /etc/nginx/scrigno-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080

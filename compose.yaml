@@ -1,4 +1,6 @@
 # Scrigno: password manager web per file KeePass (.kdbx), prototipo in sola lettura.
+# Gli archivi stanno in ./vault (fuori da git, dentro il backup restic di /srv/docker): l'app li elenca e li scarica
+# cifrati, la decifratura avviene nel browser.
 # Raggiungibile solo dalla LAN su https://<LAN_IP>/scrigno/ (HTTPS obbligatorio: senza, il browser
 # non mette a disposizione WebCrypto). Il container serve solo file statici: non vede mai le password.
 name: scrigno
@@ -14,6 +16,8 @@ services:
     security_opt: [no-new-privileges:true]
     tmpfs:
       - /tmp
+    volumes:
+      - ./vault:/srv/vault:ro
     networks: [proxy]
     labels:
       - traefik.enable=true

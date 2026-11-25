@@ -5,23 +5,61 @@
 
   let { onunlocked } = $props();
 
-  let file = $state.raw(null); // { name, data: ArrayBuffer }
+  // Archivi sul server: cartella vault/ servita da nginx (elenco JSON). Il file arriva cifrato e si decifra qui.
+  const VAULT = './vault/';
+  const LAST = 'scrigno.ultimo-archivio';
+
+  let serverFiles = $state.raw([]); // [{ name, mtime, size }]
+  let file = $state.raw(null); // { name, server: true, mtime } | { name, data } (locale) | { name, data, demo: true }
+  let choosing = $state(false);
   let keyFile = $state.raw(null);
   let password = $state('');
   let showPw = $state(false);
   let busy = $state(false);
+  let loading = $state(true);
   let error = $state('');
   let dragging = $state(false);
   let pwInput = $state();
 
   const secure = typeof window !== 'undefined' && window.isSecureContext && !!globalThis.crypto?.subtle;
+  const focusPw = () => queueMicrotask(() => pwInput?.focus());
+  const remember = (name) => { try { localStorage.setItem(LAST, name); } catch {} };
+  const lastUsed = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
+  const fmtDate = (s) => s ? new Date(s).toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
+  $effect(() => {
+    (async () => {
+      try {
+        const r = await fetch(VAULT, { cache: 'no-store', headers: { Accept: 'application/json' } });
+        if (r.ok) {
+          const list = await r.json();
+          serverFiles = list
+            .filter((f) => f.type === 'file' && /\.kdbx$/i.test(f.name))
+            .map((f) => ({ name: f.name, mtime: f.mtime, size: f.size }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'it'));
+        }
+      } catch { /* nessun archivio sul server: si può sempre aprire un file locale */ }
+      loading = false;
+      if (!file && serverFiles.length) {
+        const pick = serverFiles.find((f) => f.name === lastUsed()) || serverFiles[0];
+        file = { ...pick, server: true };
+        focusPw();
+      }
+    })();
+  });
+
+  function choose(f) {
+    file = f;
+    choosing = false;
+    error = '';
+    focusPw();
+  }
   async function readFile(f) {
     return { name: f.name, data: await f.arrayBuffer() };
   }
   async function pickDb(ev) {
     const f = ev.currentTarget.files?.[0];
-    if (f) { file = await readFile(f); error = ''; queueMicrotask(() => pwInput?.focus()); }
+    if (f) choose(await readFile(f));
     ev.currentTarget.value = '';
   }
   async function pickKey(ev) {
@@ -34,16 +72,21 @@
     try {
       const r = await fetch('./demo.kdbx', { cache: 'no-store' });
       if (!r.ok) throw new Error('Archivio di prova non trovato');
-      file = { name: 'demo.kdbx', data: await r.arrayBuffer(), demo: true };
       password = '';
-      queueMicrotask(() => pwInput?.focus());
+      choose({ name: 'demo.kdbx', data: await r.arrayBuffer(), demo: true });
     } catch (e) { error = e.message; }
   }
   async function drop(ev) {
     ev.preventDefault();
     dragging = false;
     const f = ev.dataTransfer?.files?.[0];
-    if (f) { file = await readFile(f); error = ''; queueMicrotask(() => pwInput?.focus()); }
+    if (f) choose(await readFile(f));
+  }
+
+  async function fetchServerFile(name) {
+    const r = await fetch(VAULT + encodeURIComponent(name), { cache: 'no-store' });
+    if (!r.ok) throw new Error(`Impossibile leggere ${name} dal server (errore ${r.status})`);
+    return r.arrayBuffer();
   }
 
   async function unlock(ev) {
@@ -52,14 +95,16 @@
     busy = true;
     error = '';
     try {
-      // copia del buffer: kdbxweb lo consuma, così un secondo tentativo riparte dal file originale
-      const db = await openDatabase(file.data.slice(0), password, keyFile ? keyFile.data.slice(0) : null);
+      // dal server si scarica a ogni sblocco: si apre sempre la versione più recente
+      const data = file.server ? await fetchServerFile(file.name) : file.data.slice(0);
+      const db = await openDatabase(data, password, keyFile ? keyFile.data.slice(0) : null);
       const m = mapDatabase(db);
       indexEntries(m.entries);
       password = '';
-      onunlocked({ ...m, fileName: file.name, demo: !!file.demo });
+      if (file.server) remember(file.name);
+      onunlocked({ ...m, fileName: file.name, demo: !!file.demo, server: !!file.server });
     } catch (e) {
-      error = describeError(e);
+      error = e.code ? describeError(e) : e.message;
       queueMicrotask(() => pwInput?.select());
     } finally {
       busy = false;
@@ -79,16 +124,21 @@
       <p class="msg error"><Icon name="alert" size={16} /> Serve una connessione HTTPS: senza, il browser non permette la cifratura.</p>
     {/if}
 
-    {#if file}
+    {#if loading}
+      <p class="hint center">Cerco gli archivi sul server…</p>
+    {:else if file && !choosing}
       <div class="file">
-        <Icon name="file" />
-        <span class="fname">{file.name}</span>
-        <button type="button" class="link" onclick={() => { file = null; keyFile = null; error = ''; }}>Cambia</button>
+        <Icon name={file.server ? 'lock' : 'file'} />
+        <span class="fname">
+          {file.name}
+          <small>{file.server ? `Sul server · ${fmtDate(file.mtime)}` : file.demo ? 'Archivio di prova' : 'Da questo dispositivo'}</small>
+        </span>
+        <button type="button" class="link" onclick={() => { choosing = true; error = ''; }}>Cambia</button>
       </div>
 
       <label class="field">
         <span class="sr-only">Password principale</span>
-        <Icon name="lock" class="field-ic" />
+        <Icon name="key" class="field-ic" />
         <input bind:this={pwInput} type={showPw ? 'text' : 'password'} bind:value={password} placeholder="Password principale"
           autocomplete="current-password" spellcheck="false" disabled={busy} />
         <button type="button" class="icon-btn" onclick={() => (showPw = !showPw)} title={showPw ? 'Nascondi' : 'Mostra'}>
@@ -112,13 +162,26 @@
         {#if busy}<span class="spinner"></span> Sblocco in corso…{:else}<Icon name="unlock" /> Sblocca{/if}
       </button>
     {:else}
-      <label class="drop">
+      {#if serverFiles.length}
+        <p class="section">Archivi sul server</p>
+        <div class="choices">
+          {#each serverFiles as f (f.name)}
+            <button type="button" class="choice" class:current={file?.server && file.name === f.name} onclick={() => choose({ ...f, server: true })}>
+              <Icon name="lock" />
+              <span class="fname">{f.name}<small>{fmtDate(f.mtime)}</small></span>
+            </button>
+          {/each}
+        </div>
+        <p class="section">Oppure</p>
+      {/if}
+      <label class="drop" class:compact={serverFiles.length}>
         <input type="file" accept=".kdbx" class="sr-only" onchange={pickDb} />
-        <Icon name="upload" size={28} />
-        <strong>Apri un file .kdbx</strong>
-        <span>oppure trascinalo qui</span>
+        <Icon name="upload" size={serverFiles.length ? 20 : 28} />
+        <strong>Apri un file da questo dispositivo</strong>
+        <span>oppure trascinalo qui. Non viene caricato sul server.</span>
       </label>
       <button type="button" class="secondary" onclick={useDemo}>Usa l'archivio di prova</button>
+      {#if file && choosing}<button type="button" class="link center" onclick={() => (choosing = false)}>Annulla</button>{/if}
       {#if error}<p class="msg error" role="alert"><Icon name="alert" size={16} /> {error}</p>{/if}
     {/if}
 
@@ -139,7 +202,18 @@
   h1 { font-size: 24px; margin: 8px 0 0; letter-spacing: -0.02em; }
   .brand p { margin: 0; color: var(--muted); font-size: 14px; }
   .file { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 10px; }
-  .fname { flex: 1; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fname { flex: 1; min-width: 0; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: grid; text-align: left; }
+  .fname small { font-weight: 400; font-size: 12px; color: var(--muted); }
+  .section { margin: 2px 0 -6px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); font-weight: 650; }
+  .choices { display: grid; gap: 6px; }
+  .choice {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    background: var(--surface-2); border: 1px solid var(--border); text-align: left;
+  }
+  .choice:hover, .choice.current { border-color: var(--accent); }
+  .choice :global(svg) { color: var(--accent); flex: none; }
+  .drop.compact { padding: 16px; }
+  .center { text-align: center; justify-self: center; }
   .field {
     display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 10px;
     padding: 0 6px 0 12px; background: var(--surface); transition: border-color .15s, box-shadow .15s;
