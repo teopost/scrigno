@@ -3,7 +3,17 @@
   import Icon from './Icon.svelte';
   import { hostOf } from '../lib/search.js';
 
-  let { entries, selectedId, onselect, query = $bindable(), title, onmenu, onnew, searchInput = $bindable() } = $props();
+  let { entries, selectedId, onselect, query = $bindable(), title, onmenu, onnew, searchInput = $bindable(), canDrag = true } = $props();
+
+  // trascinamento verso un gruppo della barra laterale
+  const DRAG_TYPE = 'application/x-scrigno-entry';
+  let dragging = $state(null);
+  function dragstart(ev, e) {
+    ev.dataTransfer.setData(DRAG_TYPE, e.id);
+    ev.dataTransfer.setData('text/plain', e.title); // niente password: solo il titolo, se finisce altrove
+    ev.dataTransfer.effectAllowed = 'move';
+    dragging = e.id;
+  }
 
   // la voce selezionata resta visibile quando ci si muove con le frecce
   $effect(() => {
@@ -31,7 +41,9 @@
   <ul>
     {#each entries as e (e.id)}
       <li>
-        <button id={'e-' + e.id} class:selected={e.id === selectedId} onclick={() => onselect(e.id)}>
+        <button id={'e-' + e.id} class:selected={e.id === selectedId} class:dragging={dragging === e.id} onclick={() => onselect(e.id)}
+          draggable={canDrag} ondragstart={(ev) => dragstart(ev, e)} ondragend={() => (dragging = null)}
+          title={canDrag ? 'Trascina su un gruppo per spostarla' : undefined}>
           <Avatar title={e.title} url={e.url} />
           <span class="text">
             <span class="t">{e.title}</span>
@@ -74,6 +86,8 @@
   }
   li button:hover { background: var(--surface-2); }
   li button.selected { background: var(--accent-soft); }
+  li button.dragging { opacity: .45; }
+  li button[draggable='true'] { -webkit-user-drag: element; }
   .text { flex: 1; min-width: 0; display: grid; }
   .t { font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .s { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -138,3 +138,16 @@ export function attachmentData(refs, id, name) {
   if (v instanceof kdbxweb.ProtectedValue) return v.getBinary();
   return v instanceof ArrayBuffer ? new Uint8Array(v) : new Uint8Array(v.buffer || v);
 }
+
+/**
+ * Sposta una voce in un altro gruppo (trascinamento). kdbxweb aggiorna la data di spostamento (LocationChanged),
+ * che il merge usa per decidere dove sta la voce se due dispositivi la spostano in posti diversi.
+ * @returns {boolean} false se la voce era già lì
+ */
+export function moveEntry(db, refs, id, groupId) {
+  const e = refs.entries.get(id);
+  const group = refs.groups.get(groupId);
+  if (!e || !group || e.parentGroup === group) return false;
+  db.move(e, group);
+  return true;
+}

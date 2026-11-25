@@ -48,6 +48,8 @@ Non mettere i file chiave nella stessa cartella: chi ha il file e la chiave deve
 - Preferiti: etichetta `Preferiti` (o `favorite`). Il cestino non viene mostrato.
 
 ## Scorciatoie
+Trascina una voce su un gruppo della barra laterale per spostarla.
+
 `/` o `Ctrl+K` cerca · frecce su e giù · `N` nuova voce · `E` modifica · `Ctrl+S` salva · `Esc` annulla o torna indietro · `Alt+L` blocca.
 
 ## App installabile (PWA)
@@ -59,7 +61,7 @@ Non serve Node sull'host: si usa un container.
 
 ```sh
 docker run --rm -v "$PWD":/app -w /app node:22-bookworm-slim npm ci
-docker run --rm -v "$PWD":/app -w /app node:22-bookworm-slim npm test        # 25 test: nucleo, modifica, merge, generatore, server
+docker run --rm -v "$PWD":/app -w /app node:22-bookworm-slim npm test        # 26 test: nucleo, modifica, merge, generatore, server
 docker run --rm -v "$PWD":/app -w /app node:22-bookworm-slim npm run demo    # rigenera public/demo.kdbx (password: demo)
 scripts/check-keepassxc.sh tests/out/modificato.kdbx                         # verifica con keepassxc-cli un file scritto da Scrigno
 docker compose up -d --build                                                 # build (con i test) e avvio

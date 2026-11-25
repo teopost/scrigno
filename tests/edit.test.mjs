@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import kdbxweb from 'kdbxweb';
 import { openDatabase, mapDatabase, reveal } from '../src/lib/kdbx.js';
-import { entryForm, saveEntry, deleteEntry, createGroup, attachmentData, validateForm, normalizeOtp } from '../src/lib/edit.js';
+import { entryForm, saveEntry, deleteEntry, createGroup, attachmentData, validateForm, normalizeOtp, moveEntry } from '../src/lib/edit.js';
 
 const demo = () => { const b = readFileSync(new URL('../public/demo.kdbx', import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const byTitle = (m, t) => m.entries.find((e) => e.title === t);
@@ -124,4 +124,27 @@ test('salva un archivio modificato per la verifica con KeePassXC', async () => {
   await saveEntry(db, m.refs, byTitle(m, 'Banca Esempio').id, form, { add: [{ name: 'nota.txt', data: new TextEncoder().encode('allegato').buffer }] });
   mkdirSync(new URL('../tests/out/', import.meta.url), { recursive: true });
   writeFileSync(new URL('../tests/out/modificato.kdbx', import.meta.url), Buffer.from(await db.save()));
+});
+
+test('spostamento in un altro gruppo (trascinamento), anche dopo un merge', async () => {
+  const base = demo();
+  const a = await openDatabase(base.slice(0), 'demo');
+  const b = await openDatabase(base.slice(0), 'demo');
+  const ma = mapDatabase(a);
+  const mb = mapDatabase(b);
+  const casa = ma.groups.find((g) => g.name === 'Casa').id;
+  const wifi = byTitle(ma, 'Router di casa');
+  assert.equal(moveEntry(a, ma.refs, wifi.id, casa), true);
+  assert.equal(moveEntry(a, ma.refs, wifi.id, casa), false, 'già nel gruppo');
+  await new Promise((r) => setTimeout(r, 1100));
+  // B nel frattempo cambia la password della stessa voce (senza spostarla)
+  const fb = entryForm(byTitle(mb, 'Router di casa'), mb.rootId);
+  fb.password = 'nuova-da-B';
+  await saveEntry(b, mb.refs, fb && byTitle(mb, 'Router di casa').id, fb);
+  // A riceve la versione di B: la voce resta in Casa e ha la password di B
+  a.merge(await kdbxweb.Kdbx.load(await b.save(), a.credentials));
+  const m = mapDatabase(await reopen(a));
+  const e = byTitle(m, 'Router di casa');
+  assert.deepEqual(e.groupPath, ['Casa']);
+  assert.equal(reveal(e.password), 'nuova-da-B');
 });

@@ -1,6 +1,22 @@
 <script>
   import Icon from './Icon.svelte';
-  let { vault, filter, onfilter, onlock, counts, save, onnewgroup, onretry, ondownloadcopy } = $props();
+  let { vault, filter, onfilter, onlock, counts, save, onnewgroup, onretry, ondownloadcopy, onmoveentry } = $props();
+  const DRAG_TYPE = 'application/x-scrigno-entry';
+  let dropTarget = $state(null);
+  const isEntryDrag = (ev) => onmoveentry && [...(ev.dataTransfer?.types || [])].includes(DRAG_TYPE);
+  function dragover(ev, id) {
+    if (!isEntryDrag(ev)) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = 'move';
+    dropTarget = id;
+  }
+  function drop(ev, id) {
+    if (!isEntryDrag(ev)) return;
+    ev.preventDefault();
+    dropTarget = null;
+    const entryId = ev.dataTransfer.getData(DRAG_TYPE);
+    if (entryId) onmoveentry(entryId, id);
+  }
   const hhmm = (d) => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   const is = (f) => filter.type === f.type && filter.id === f.id;
 </script>
@@ -30,8 +46,10 @@
   {#if vault.groups.length}
     <div class="section">
       {#each vault.groups as g (g.id)}
-        <button class:active={is({ type: 'group', id: g.id })} style:--d={g.depth} class="indent"
-          onclick={() => onfilter({ type: 'group', id: g.id })}>
+        <button class:active={is({ type: 'group', id: g.id })} class:drop={dropTarget === g.id} style:--d={g.depth} class="indent"
+          onclick={() => onfilter({ type: 'group', id: g.id })}
+          ondragover={(ev) => dragover(ev, g.id)} ondragenter={(ev) => dragover(ev, g.id)}
+          ondragleave={() => { if (dropTarget === g.id) dropTarget = null; }} ondrop={(ev) => drop(ev, g.id)}>
           <Icon name="folder" /> <span>{g.name}</span> <em>{g.total}</em>
         </button>
       {/each}
@@ -86,6 +104,8 @@
   button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   button.active :global(svg), button.active em { color: var(--accent); }
   .indent { padding-left: calc(10px + var(--d) * 16px); }
+  button.drop { background: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-soft); }
+  button.drop :global(svg), button.drop em { color: var(--accent-text); }
   .spacer { flex: 1; min-height: 16px; }
   .lock { color: var(--muted); }
   .with-action { display: flex; align-items: center; justify-content: space-between; }

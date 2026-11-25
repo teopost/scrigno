@@ -7,7 +7,7 @@
   import Icon from './components/Icon.svelte';
   import { mapDatabase } from './lib/kdbx.js';
   import { search, indexEntries } from './lib/search.js';
-  import { entryForm, saveEntry, deleteEntry, createGroup, attachmentData } from './lib/edit.js';
+  import { entryForm, saveEntry, deleteEntry, createGroup, attachmentData, moveEntry } from './lib/edit.js';
   import { pushVault } from './lib/sync.js';
   import { ui, clearClipboard, showToast } from './lib/ui.svelte.js';
 
@@ -171,6 +171,17 @@
     persist();
   }
 
+  function moveToGroup(entryId, groupId) {
+    if (editing) return;
+    const entry = vault.entries.find((e) => e.id === entryId);
+    const group = vault.groups.find((g) => g.id === groupId);
+    if (!entry || !group) return;
+    if (!moveEntry(db, vault.refs, entryId, groupId)) { showToast(`"${entry.title}" è già in ${group.name}`); return; }
+    remap();
+    showToast(`"${entry.title}" spostata in ${group.path.join(' › ')}`);
+    persist();
+  }
+
   function select(id) {
     if (editing) return;
     selectedId = id;
@@ -242,12 +253,12 @@
   <div class="app" class:detail-open={showDetail} class:sidebar-open={sidebarOpen} class:editing={!!editing}>
     <div class="side">
       <Sidebar {vault} {filter} {counts} {save} onfilter={setFilter} onlock={() => lock('Archivio bloccato')}
-        onnewgroup={newGroup} onretry={persist} ondownloadcopy={downloadCopy} />
+        onnewgroup={newGroup} onretry={persist} ondownloadcopy={downloadCopy} onmoveentry={moveToGroup} />
     </div>
     <button class="scrim" aria-label="Chiudi" onclick={() => (sidebarOpen = false)}></button>
     <div class="col-list">
       <EntryList entries={visible} {selectedId} onselect={select} bind:query bind:searchInput title={listTitle}
-        onmenu={() => (sidebarOpen = true)} onnew={() => startEdit(null)} />
+        onmenu={() => (sidebarOpen = true)} onnew={() => startEdit(null)} canDrag={!editing} />
     </div>
     <div class="col-detail">
       {#if editing}
