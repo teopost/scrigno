@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.local
+# archivi veri: mai nel repository (public/demo.kdbx è un archivio di prova e va committato)
+*.kdbx
+!tests/fixtures/*.kdbx
+!public/demo.kdbx
+*.keyx
+*.key
+.env

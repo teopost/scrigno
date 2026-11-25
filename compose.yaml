@@ -1,0 +1,40 @@
+# Scrigno: password manager web per file KeePass (.kdbx), prototipo in sola lettura.
+# Raggiungibile solo dalla LAN su https://<LAN_IP>/scrigno/ (HTTPS obbligatorio: senza, il browser
+# non mette a disposizione WebCrypto). Il container serve solo file statici: non vede mai le password.
+name: scrigno
+
+services:
+  scrigno:
+    build: .
+    image: scrigno:local
+    container_name: scrigno
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [all]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp
+    networks: [proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.scrigno.rule=Host(`${LAN_IP:?imposta LAN_IP in .env}`) && PathPrefix(`/scrigno`)
+      - traefik.http.routers.scrigno.priority=50
+      - traefik.http.routers.scrigno.entrypoints=websecure
+      - traefik.http.routers.scrigno.middlewares=lan-only@file,scrigno-slash,scrigno-strip
+      # /scrigno -> /scrigno/ (i percorsi dell'app sono relativi), poi si toglie il prefisso
+      - traefik.http.middlewares.scrigno-slash.redirectregex.regex=^(https?://[^/]+/scrigno)$$
+      - traefik.http.middlewares.scrigno-slash.redirectregex.replacement=$${1}/
+      - traefik.http.middlewares.scrigno-strip.stripprefix.prefixes=/scrigno
+      - traefik.http.services.scrigno.loadbalancer.server.port=8080
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s
+
+networks:
+  proxy:
+    external: true
