@@ -3,7 +3,8 @@
 # li decifra nel browser e li rimanda cifrati. Il server non vede mai password né contenuto: controlla solo che
 # nessuno sovrascriva modifiche altrui (ETag) e tiene le versioni precedenti in ./vault/.versioni.
 # Raggiungibile dalla LAN su https://<LAN_IP>/scrigno/ e da Internet su https://<PUBLIC_HOST>/ (record A dal ddns,
-# certificato jolly), in entrambi i casi dietro una password d'accesso (basic auth di Traefik).
+# certificato jolly). Password d'accesso (basic auth di Traefik) TOLTA il 2026-11-27 su richiesta, solo per i test:
+# chiunque può scaricare e sovrascrivere gli archivi. Va rimessa (scrigno-auth nei due router) prima dell'archivio vero.
 # HTTPS obbligatorio: senza, il browser non mette a disposizione WebCrypto.
 name: scrigno
 
@@ -29,17 +30,17 @@ services:
       - traefik.http.routers.scrigno.rule=Host(`${LAN_IP:?imposta LAN_IP in .env}`) && PathPrefix(`/scrigno`)
       - traefik.http.routers.scrigno.priority=50
       - traefik.http.routers.scrigno.entrypoints=websecure
-      - traefik.http.routers.scrigno.middlewares=lan-only@file,scrigno-auth,scrigno-slash,scrigno-strip
+      - traefik.http.routers.scrigno.middlewares=lan-only@file,scrigno-slash,scrigno-strip
       - traefik.http.routers.scrigno.service=scrigno
       # da Internet: nome proprio, niente lan-only, limite di richieste per IP prima della password d'accesso
       - traefik.http.routers.scrigno-pub.rule=Host(`${PUBLIC_HOST:?imposta PUBLIC_HOST in .env}`)
       - traefik.http.routers.scrigno-pub.entrypoints=websecure
-      - traefik.http.routers.scrigno-pub.middlewares=scrigno-limit,scrigno-auth
+      - traefik.http.routers.scrigno-pub.middlewares=scrigno-limit
       - traefik.http.routers.scrigno-pub.service=scrigno
       - traefik.http.middlewares.scrigno-limit.ratelimit.average=120
       - traefik.http.middlewares.scrigno-limit.ratelimit.period=1m
       - traefik.http.middlewares.scrigno-limit.ratelimit.burst=60
-      # password d'accesso (utente e hash in .env, password in /root/scrigno-web-password.txt): protegge il file cifrato
+      # password d'accesso, oggi non usata da nessun router (utente e hash in .env, password in /root/scrigno-web-password.txt): protegge il file cifrato
       # da chi lo raggiunge (LAN o Internet). Non sostituisce la password principale dell'archivio.
       - traefik.http.middlewares.scrigno-auth.basicauth.users=${SCRIGNO_AUTH:?imposta SCRIGNO_AUTH in .env}
       - traefik.http.middlewares.scrigno-auth.basicauth.removeheader=true
