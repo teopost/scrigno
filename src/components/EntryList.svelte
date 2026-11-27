@@ -50,7 +50,6 @@
             <span class="s">{e.username || hostOf(e.url) || e.groupPath.join(' › ') || ' '}</span>
           </span>
           <span class="badges">
-            {#if e.passkey}<Icon name="passkey" size={14} />{/if}
             {#if e.otp && !e.otp.error}<Icon name="shield" size={14} />{/if}
             {#if e.favorite}<Icon name="star" size={14} class="fav" />{/if}
           </span>

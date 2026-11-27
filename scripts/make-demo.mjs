@@ -1,10 +1,8 @@
 // Genera un archivio KeePass di PROVA (password: "demo") con voci finte, per sviluppo e test.
 // Uso: node scripts/make-demo.mjs public/demo.kdbx
 import { writeFileSync } from 'node:fs';
-import { webcrypto } from 'node:crypto';
 import kdbxweb from 'kdbxweb';
 import { initArgon2 } from '../src/lib/kdbx.js';
-import { writePasskey } from '../src/lib/passkey.js';
 
 const out = process.argv[2] || 'public/demo.kdbx';
 initArgon2();
@@ -47,15 +45,7 @@ add(g.Banche, { title: 'Carta di credito', user: '', pass: '', tags: ['finanza']
 add(g.Email, { title: 'Posta personale', user: 'mario.rossi@posta.example', pass: 'correct-horse-battery-staple', url: 'https://posta.example',
   otp: otp('Posta personale'), tags: ['Preferiti'] });
 add(g.Email, { title: 'Posta lavoro', user: 'm.rossi@azienda.example', pass: 'Lavoro#2026!', url: 'https://mail.azienda.example', tags: ['lavoro'] });
-const fotogram = add(g.Social, { title: 'Fotogram', user: 'mariorossi', pass: 'sole-mare-123', url: 'https://fotogram.example' });
-// passkey di prova (ECDSA P-256 come KeePassXC), con chiave generata qui: non vale per nessun sito vero
-const kp = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
-const der = Buffer.from(await webcrypto.subtle.exportKey('pkcs8', kp.privateKey)).toString('base64');
-const rnd = () => Buffer.from(webcrypto.getRandomValues(new Uint8Array(16))).toString('base64url');
-writePasskey(fotogram, {
-  relyingParty: 'fotogram.example', username: 'mariorossi', credentialId: rnd(), userHandle: rnd(),
-  privateKey: '-----BEGIN PRIVATE KEY-----\n' + der.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----\n'
-});
+add(g.Social, { title: 'Fotogram', user: 'mariorossi', pass: 'sole-mare-123', url: 'https://fotogram.example' });
 add(g.Social, { title: 'Forum chitarristi', user: 'mario_plays', pass: 'Fender1965', url: 'https://forum.chitarre.example', tags: ['musica'] });
 add(g.Lavoro, { title: 'Gestionale', user: 'mrossi', pass: 'G3st!onale', url: 'https://gestionale.azienda.example', tags: ['lavoro'] });
 add(g.Server, { title: 'Server di casa (SSH)', user: 'mario', pass: 'esempio-non-reale', url: 'ssh://192.168.1.10', tags: ['lavoro', 'server'],

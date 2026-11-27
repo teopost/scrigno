@@ -6,7 +6,7 @@
   import { copy } from '../lib/ui.svelte.js';
   import { hostOf, safeHref } from '../lib/search.js';
 
-  let { entry, onback, onedit, ondownload, onexportpasskey } = $props();
+  let { entry, onback, onedit, ondownload } = $props();
 
   // campi protetti mostrati in chiaro (si azzera cambiando voce grazie al {#key} nel genitore)
   let shown = $state({});
@@ -15,7 +15,6 @@
   const fmt = (d) => d ? d.toLocaleString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
   const href = $derived(safeHref(entry.url));
   const expired = $derived(entry.expires && entry.expires < new Date());
-  const ALGO = { ES256: 'ECDSA P-256', EdDSA: 'Ed25519', RS256: 'RSA' };
 </script>
 
 <article class="detail">
@@ -86,35 +85,10 @@
         <button class="ic" onclick={() => copy(reveal(c.value), c.key)} title="Copia"><Icon name="copy" /></button>
       </div>
     {/each}
-    {#if !entry.username && !entry.hasPassword && !entry.otp && !entry.url && !entry.custom.length && !entry.passkey}
+    {#if !entry.username && !entry.hasPassword && !entry.otp && !entry.url && !entry.custom.length}
       <div class="row"><span class="value faint">Nessun campo</span></div>
     {/if}
   </div>
-
-  {#if entry.passkey}
-    <h2>Passkey</h2>
-    <div class="card">
-      <div class="row">
-        <span class="label">Sito</span>
-        <span class="value pk"><Icon name="passkey" size={16} /> {entry.passkey.relyingParty}</span>
-        <button class="ic" onclick={() => copy(entry.passkey.relyingParty, 'Sito')} title="Copia"><Icon name="copy" /></button>
-      </div>
-      {#if entry.passkey.username}
-        <div class="row">
-          <span class="label">Nome utente della passkey</span>
-          <span class="value">{entry.passkey.username}</span>
-          <button class="ic" onclick={() => copy(entry.passkey.username, 'Nome utente')} title="Copia"><Icon name="copy" /></button>
-        </div>
-      {/if}
-      <div class="row">
-        <span class="label">Chiave</span>
-        <span class="value faint small">{ALGO[entry.passkey.algorithm] || 'Formato non riconosciuto'} · ID {entry.passkey.credentialId.slice(0, 12)}…</span>
-        <button class="ic" onclick={onexportpasskey} title="Esporta il file .passkey"><Icon name="download" /></button>
-      </div>
-    </div>
-    <p class="hint">Per accedere ai siti con la passkey serve KeePassXC con l'estensione del browser (o Strongbox, KeePassDX):
-      Scrigno la conserva e la sincronizza, ma una pagina web non può firmare gli accessi ad altri siti.</p>
-  {/if}
 
   {#if entry.notes}
     <h2>Note</h2>
@@ -163,10 +137,6 @@
   .mono { font-family: var(--mono); font-size: 14.5px; }
   .masked { letter-spacing: .12em; color: var(--muted); }
   .faint { color: var(--faint); }
-  .small { font-size: 13px; }
-  .pk { display: inline-flex; align-items: center; gap: 6px; }
-  .pk :global(svg) { color: var(--accent); flex: none; }
-  .hint { font-size: 12px; color: var(--faint); margin: 8px 4px 0; }
   .err { color: var(--danger); font-size: 14px; }
   .link { color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; margin-right: auto; }
   .link:hover { text-decoration: underline; }

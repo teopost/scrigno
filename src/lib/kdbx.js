@@ -3,7 +3,6 @@
 import kdbxweb from 'kdbxweb';
 import { argon2d, argon2id } from 'hash-wasm';
 import { parseOtp } from './totp.js';
-import { isPasskeyField, passkeyOf, PASSKEY_TAG } from './passkey.js';
 
 let argon2Ready = false;
 
@@ -113,16 +112,14 @@ function mapEntry(e, group, groupPath) {
   const f = e.fields;
   const custom = [];
   for (const [key, value] of f) {
-    if (STANDARD.has(key) || OTP_FIELDS.has(key) || isPasskeyField(key)) continue;
+    if (STANDARD.has(key) || OTP_FIELDS.has(key)) continue;
     custom.push({ key, protected: value instanceof kdbxweb.ProtectedValue, value });
   }
   custom.sort((a, b) => a.key.localeCompare(b.key, 'it'));
 
   const otpFields = Object.fromEntries([...f].filter(([k]) => OTP_FIELDS.has(k)).map(([k, v]) => [k, text(v)]));
   const otp = parseOtp(otpFields);
-  const passkey = passkeyOf(f);
-  // l'etichetta Passkey messa da KeePassXC non serve: c'è il filtro apposta
-  const tags = (e.tags || []).map((t) => t.trim()).filter((t) => t && !(passkey && t.toLowerCase() === PASSKEY_TAG.toLowerCase()));
+  const tags = (e.tags || []).map((t) => t.trim()).filter(Boolean);
   const password = f.get('Password');
   const times = e.times || {};
 
@@ -137,7 +134,6 @@ function mapEntry(e, group, groupPath) {
     custom,
     otp,
     otpRaw: otpFields.otp || '',
-    passkey,
     tags: tags.filter((t) => !FAVORITE_TAGS.has(t.toLowerCase())),
     favorite: tags.some((t) => FAVORITE_TAGS.has(t.toLowerCase())),
     attachments: [...(e.binaries ? e.binaries.keys() : [])],

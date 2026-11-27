@@ -2,8 +2,7 @@
   import Avatar from './Avatar.svelte';
   import Icon from './Icon.svelte';
   import Generator from './Generator.svelte';
-  import { validateForm, passkeySummary } from '../lib/edit.js';
-  import { parsePasskeyFile } from '../lib/passkey.js';
+  import { validateForm } from '../lib/edit.js';
   import { strength } from '../lib/generator.js';
 
   let { initial, groups, rootId, isNew, onsave, oncancel, ondelete, busy = false } = $props();
@@ -47,38 +46,6 @@
   function keydown(ev) {
     if ((ev.ctrlKey || ev.metaKey) && (ev.key === 's' || ev.key === 'Enter')) { ev.preventDefault(); submit(); }
     else if (ev.key === 'Escape' && !showGen) { ev.stopPropagation(); oncancel(); }
-  }
-  // passkey: file .passkey letto nel browser, salvato solo con "Salva"
-  async function importPasskey(ev) {
-    const input = ev.currentTarget;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    if (file.size > 64 * 1024) { error = 'Il file è troppo grande per essere un .passkey.'; return; }
-    const content = await file.text();
-    try {
-      const { passkey, url } = parsePasskeyFile(content);
-      form.passkeyFile = content;
-      form.passkeyAction = 'import';
-      form.passkey = passkeySummary(passkey);
-      // voce nuova o vuota: si compilano titolo, utente e sito dal file
-      if (!form.title.trim()) form.title = passkey.relyingParty;
-      if (!form.username.trim()) form.username = passkey.username;
-      if (!form.url.trim()) form.url = url || 'https://' + passkey.relyingParty;
-      error = '';
-    } catch (e) {
-      error = e.message;
-    }
-  }
-  function removePasskey() {
-    form.passkeyAction = initial.passkey ? 'remove' : 'keep';
-    form.passkeyFile = '';
-    form.passkey = null;
-  }
-  function undoPasskey() {
-    form.passkeyAction = 'keep';
-    form.passkeyFile = '';
-    form.passkey = initial.passkey ? { ...initial.passkey } : null;
   }
   const kb = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`;
 </script>
@@ -145,26 +112,6 @@
       </div>
     {/each}
     <button type="button" class="add" onclick={addField}><Icon name="plus" size={16} /> Aggiungi un campo</button>
-  </div>
-
-  <h2>Passkey</h2>
-  <div class="card">
-    {#if form.passkey}
-      <div class="row file"><Icon name="passkey" size={16} />
-        <span class="fname">{form.passkey.relyingParty}{#if form.passkey.username}{" · " + form.passkey.username}{/if}
-          {#if form.passkeyAction === 'import'}<small>{initial.passkey ? 'sostituisce quella attuale' : 'nuova'}</small>{/if}</span>
-        {#if form.passkeyAction === 'import' && initial.passkey}
-          <button type="button" class="ic" onclick={undoPasskey} title="Tieni quella attuale"><Icon name="refresh" /></button>
-        {/if}
-        <button type="button" class="ic danger" onclick={removePasskey} title="Togli la passkey dalla voce"><Icon name="trash" /></button>
-      </div>
-    {:else if form.passkeyAction === 'remove'}
-      <div class="row file"><Icon name="passkey" size={16} /> <span class="fname faint">La passkey verrà tolta (resta nella cronologia della voce)</span>
-        <button type="button" class="ic" onclick={undoPasskey} title="Annulla"><Icon name="refresh" /></button>
-      </div>
-    {/if}
-    <label class="add"><input type="file" accept=".passkey,application/json" class="sr-only" onchange={importPasskey} /><Icon name="upload" size={16} />
-      {form.passkey ? 'Sostituisci con un file .passkey' : 'Importa un file .passkey'}</label>
   </div>
 
   <h2>Note</h2>
@@ -244,8 +191,7 @@
   .add:hover { background: var(--surface-2); }
   .file { display: flex; align-items: center; gap: 8px; }
   .fname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .fname small { color: var(--faint); margin-left: 4px; }
-  .faint { color: var(--faint); }
+  .fname small { color: var(--faint); }
   .strength { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
   .strength .bar { width: 120px; height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; }
   .strength .bar span { display: block; height: 100%; }

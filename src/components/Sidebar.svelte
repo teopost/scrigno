@@ -40,11 +40,6 @@
     <button class:active={is({ type: 'otp' })} onclick={() => onfilter({ type: 'otp' })}>
       <Icon name="shield" /> <span>Con codice 2FA</span> <em>{counts.otp}</em>
     </button>
-    {#if counts.passkey}
-      <button class:active={is({ type: 'passkey' })} onclick={() => onfilter({ type: 'passkey' })}>
-        <Icon name="passkey" /> <span>Con passkey</span> <em>{counts.passkey}</em>
-      </button>
-    {/if}
   </div>
 
   <h2 class="with-action">Gruppi <button class="mini" onclick={onnewgroup} title="Nuovo gruppo" aria-label="Nuovo gruppo"><Icon name="plus" size={14} /></button></h2>

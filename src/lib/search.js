@@ -1,5 +1,5 @@
 // Ricerca istantanea: tutte le parole cercate devono comparire (senza badare a maiuscole e accenti)
-// in titolo, utente, indirizzo, etichette, gruppo, note o sito della passkey. I risultati con la parola nel titolo vengono prima.
+// in titolo, utente, indirizzo, etichette, gruppo o note. I risultati con la parola nel titolo vengono prima.
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 // versione senza punteggiatura: "wifi" trova "Wi-Fi", "nas1" trova "NAS-1"
@@ -8,7 +8,7 @@ const squash = (s) => s.replace(/[^\p{L}\p{N}\s]/gu, '');
 export function indexEntries(entries) {
   for (const e of entries) {
     e.searchTitle = norm(e.title);
-    const all = norm([e.title, e.username, e.url, e.tags.join(' '), e.groupPath.join(' '), e.notes, e.passkey ? 'passkey ' + e.passkey.relyingParty + ' ' + e.passkey.username : ''].join('\n'));
+    const all = norm([e.title, e.username, e.url, e.tags.join(' '), e.groupPath.join(' '), e.notes].join('\n'));
     e.searchAll = all + '\n' + squash(all);
     e.searchTitle += '\n' + squash(e.searchTitle);
   }

@@ -39,16 +39,11 @@ codici 2FA, modifica con cronologia, generatore di password, tema chiaro e scuro
 
 - **Archivi sul server**: l'app elenca i file `.kdbx` della cartella `vault/`, preseleziona l'ultimo usato e lo scarica a ogni
   sblocco. In alternativa apri un file dal dispositivo (resta lì: le modifiche si scaricano con «Scarica copia»).
-- **Elenco e ricerca**: tutte le voci, preferiti, voci con 2FA o passkey, gruppi e sottogruppi, etichette; ricerca istantanea su titolo,
+- **Elenco e ricerca**: tutte le voci, preferiti, voci con 2FA, gruppi e sottogruppi, etichette; ricerca istantanea su titolo,
   utente, sito, note ed etichette.
 - **Dettaglio**: copia di utente, password e campi con un clic (appunti svuotati dopo 30 secondi), valori protetti nascosti
   finché non li mostri, link aperti solo se `http`/`https`.
 - **Codici 2FA (TOTP)** pronti da copiare, con il tempo rimasto.
-- **Passkey** nel formato di KeePassXC: filtro «Con passkey», sito e utente nel dettaglio, importazione di un file `.passkey`
-  (anche in una voce nuova, che si compila da sola), esportazione `.passkey` (con avviso: contiene la chiave privata in chiaro),
-  rimozione con la versione precedente nella cronologia. Modificare la voce non tocca la passkey.
-  Per *accedere* ai siti con la passkey serve KeePassXC con l'estensione del browser, Strongbox o KeePassDX:
-  una pagina web non può firmare gli accessi ad altri siti.
 - **Modifica**: titolo, utente, password, sito, 2FA, campi personalizzati (anche protetti), note, etichette, preferiti,
   allegati, nuovi gruppi. Trascina una voce su un gruppo della barra laterale per spostarla.
 - **Generatore di password** con lunghezza, tipi di caratteri, esclusione dei caratteri ambigui e misura della forza.
@@ -178,11 +173,9 @@ Hai trovato un problema di sicurezza? Scrivimi in privato invece di aprire una i
 ## Compatibilità
 
 - KDBX 3.1 e 4 (AES, ChaCha20, Argon2d/id, AES-KDF), password e/o file chiave. I file scritti da Scrigno si aprono in
-  KeePassXC (verificato con `keepassxc-cli`: campi, campi protetti, 2FA, allegati, cronologia, passkey).
+  KeePassXC (verificato con `keepassxc-cli`: campi, campi protetti, 2FA, allegati, cronologia).
 - TOTP: campo `otp` di KeePassXC (`otpauth://`), `TOTP Seed`/`TOTP Settings` (KeeOtp), `TimeOtp-*` (KeePass 2.47+), Steam.
   Un 2FA non modificato resta nel formato originale; uno nuovo si scrive nel formato di KeePassXC.
-- Passkey: attributi `KPEX_PASSKEY_*` di KeePassXC 2.7.7+ (anche `GENERATED_USER_ID` della 2.7.6), usati anche da Strongbox
-  e KeePassDX; file `.passkey` di KeePassXC (Archivio › Importa/Esporta passkey). Chiave privata e user handle restano protetti.
 - Preferiti: etichetta `Preferiti` (o `favorite`). Il cestino non viene mostrato.
 - L'interfaccia è in italiano.
 
@@ -196,10 +189,9 @@ Non serve Node sull'host: si usa un container.
 
 ```sh
 docker run --rm -v "$PWD":/app -w /app node:22-bookworm-slim npm ci
-docker run --rm -v "$PWD":/app -w /app node:22-bookworm-slim npm test        # 30 test: nucleo, modifica, merge, passkey, generatore, server
+docker run --rm -v "$PWD":/app -w /app node:22-bookworm-slim npm test        # 26 test: nucleo, modifica, merge, generatore, server
 docker run --rm -v "$PWD":/app -w /app node:22-bookworm-slim npm run demo    # rigenera public/demo.kdbx (password: demo)
 scripts/check-keepassxc.sh tests/out/modificato.kdbx                         # verifica con keepassxc-cli un file scritto da Scrigno
-scripts/check-keepassxc.sh tests/out/passkey.kdbx                            # idem, con una passkey importata
 docker compose up -d --build                                                 # build (con i test) e avvio
 ```
 
