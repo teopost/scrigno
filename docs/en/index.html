@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrigno - your KeePass passwords, in the browser</title>
+<meta name="description" content="Web password manager for KeePass (.kdbx) files: open and edit your passwords from the browser, decryption happens only on your device. Free and open source, on your own server.">
+<link rel="alternate" hreflang="it" href="https://teopost.github.io/scrigno/">
+<link rel="alternate" hreflang="en" href="https://teopost.github.io/scrigno/en/">
+<link rel="alternate" hreflang="x-default" href="https://teopost.github.io/scrigno/en/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="it_IT">
+<meta property="og:title" content="Scrigno - your KeePass passwords, in the browser">
+<meta property="og:description" content="Open and edit your KeePass database from the browser. Decrypted only on your device. Free and open source.">
+<meta property="og:image" content="https://teopost.github.io/scrigno/assets/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Scrigno: entry list and detail with a 2FA code">
+<meta property="og:site_name" content="Scrigno">
+<meta property="og:url" content="https://teopost.github.io/scrigno/en/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3d6df2">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="../assets/favicon.svg" alt="">Scrigno</a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#security">Security</a>
+      <a href="#install">Install</a>
+    </div>
+    <a class="lang" href="../" hreflang="it" lang="it" title="Versione italiana" onclick="try{localStorage.setItem('scrigno.site.lang','it')}catch(e){}">IT</a>
+    <a class="btn small" href="https://github.com/teopost/scrigno">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+      <span>GitHub</span>
+    </a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="pill">Free · <b>Open source</b> · KeePass compatible</span>
+    <h1>Your KeePass passwords.<br><span>Everywhere, always encrypted.</span></h1>
+    <p class="lead">Open and edit your <code>.kdbx</code> database from the browser on your computer or phone.
+      It is decrypted only on your device: the server keeps the encrypted file, and nothing else.</p>
+    <div class="cta">
+      <a class="btn primary" href="../demo/">Try the demo →</a>
+      <a class="btn" href="#install">Install it on your server</a>
+    </div>
+    <p class="cta-note">The demo runs entirely in your browser with a sample database (password <code>demo</code>). Nothing is saved. The app interface is in Italian.</p>
+  </div>
+  <div class="shot">
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>Scrigno</span></div>
+      <img class="theme-light" src="../assets/desktop-light.webp" width="2560" height="1600" alt="Scrigno: categories on the left, entry list in the middle and the detail of an entry with username, hidden password and 2FA code.">
+      <img class="theme-dark" src="../assets/desktop-dark.webp" width="2560" height="1600" alt="Scrigno in dark mode: categories, entry list and detail with a 2FA code." loading="lazy">
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="center">
+      <h2>Your KeePass, finally convenient</h2>
+      <p class="sub">The same file you use with KeePassXC, with a modern interface that works wherever there is a browser.</p>
+    </div>
+    <div class="grid">
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+        <h3>Decrypts only in the browser</h3>
+        <p>The master password and the contents never leave your device. Argon2 and AES run locally.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z"/></svg></div>
+        <h3>KeePassXC compatible</h3>
+        <p>KDBX 3.1 and 4, password and key file. Files saved by Scrigno open in KeePassXC: the tests check it.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3>2FA codes</h3>
+        <p>TOTP codes ready to copy, in the KeePassXC, KeeOtp and KeePass 2.47 formats, Steam included.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg></div>
+        <h3>Many devices, no lost changes</h3>
+        <p>If two devices save at the same time, Scrigno merges the changes entry by entry instead of overwriting them.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg></div>
+        <h3>History and versions</h3>
+        <p>Every entry keeps its previous versions and the server keeps the last 50 copies of the database.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+        <h3>On your phone too</h3>
+        <p>A layout designed for smartphones, light and dark themes, installable as an app (PWA).</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="security" style="padding-top: 24px">
+  <div class="wrap split">
+    <div>
+      <h2>The server doesn't know what it keeps</h2>
+      <p class="sub">Scrigno downloads the encrypted file, opens it in the browser and sends it back encrypted. The server only ever sees unreadable bytes.</p>
+      <ul class="points">
+        <li><b>No external requests.</b> No CDNs, remote fonts or website icons: a strict CSP enforces it.</li>
+        <li><b>Clipboard cleared</b> after 30 seconds and <b>automatic lock</b> after 5 minutes of inactivity.</li>
+        <li><b>Minimal server:</b> a few hundred lines of dependency-free Node, in a read-only, unprivileged container.</li>
+        <li><b>Careful writes:</b> conditional (nobody overwrites someone else's changes), atomic and preceded by a backup copy.</li>
+      </ul>
+    </div>
+    <div class="flow" aria-label="Diagram: the browser decrypts, the server only stores the encrypted file">
+      <div class="row">
+        <div class="box"><b>Your browser</b><small>master password<br>decrypts, shows, edits<br>encrypts again</small></div>
+        <div class="arrows"><span>← encrypted .kdbx</span><span>encrypted .kdbx →</span></div>
+        <div class="box"><b>Your server</b><small>stores the file<br>checks for conflicts<br>keeps versions</small></div>
+      </div>
+      <p class="lock" style="margin: 16px 0 0; text-align: center">The master password never travels over the network.</p>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top: 24px">
+  <div class="wrap split rev">
+    <div>
+      <h2>Edit like in KeePassXC</h2>
+      <p class="sub">Custom and protected fields, attachments, tags, favourites, groups you reorganise by dragging entries.
+        The generator creates strong passwords and measures their strength.</p>
+      <ul class="points">
+        <li><b>Entry history:</b> the previous version is kept on every change.</li>
+        <li><b>Recycle bin</b> as in KeePass: a deleted entry can be recovered.</li>
+        <li><b>Shortcuts:</b> <code>/</code> search, <code>N</code> new entry, <code>E</code> edit, <code>Ctrl+S</code> save.</li>
+      </ul>
+    </div>
+    <div class="frame"><img src="../assets/editor.webp" width="2560" height="1600" loading="lazy" alt="Editing an entry with the password generator open: length 20, letters, digits and symbols."></div>
+  </div>
+</section>
+
+<section style="padding-top: 24px">
+  <div class="wrap split">
+    <div>
+      <h2>In your pocket, like an app</h2>
+      <p class="sub">On the phone it opens with a tap and installs on the home screen. The service worker caches only the app, never the database.</p>
+    </div>
+    <div class="phones">
+      <img src="../assets/mobile-list.webp" width="1170" height="2532" loading="lazy" alt="Scrigno on a phone: entry list with search.">
+      <img src="../assets/mobile-detail.webp" width="1170" height="2532" loading="lazy" alt="Scrigno on a phone: entry detail with the 2FA code.">
+    </div>
+  </div>
+</section>
+
+<section id="install" style="padding-top: 24px">
+  <div class="wrap">
+    <div class="install">
+      <h2>On your server, in two minutes</h2>
+      <p class="sub">You need Docker. Put your <code>.kdbx</code> files in the <code>vault</code> folder and start it.</p>
+<pre><span class="c"># download and prepare the database folder</span>
+git clone https://github.com/teopost/scrigno && cd scrigno
+mkdir -p vault && cp ~/Passwords.kdbx vault/ && sudo chown -R 1000:1000 vault
+
+<span class="c"># start with the prebuilt image (or: docker compose up -d --build)</span>
+SCRIGNO_IMAGE=ghcr.io/teopost/scrigno:latest docker compose up -d</pre>
+      <p class="sub">It opens at <code>http://localhost:8080</code>. To use it from other devices put it behind a reverse proxy with
+        <b>HTTPS</b> (browsers don't provide cryptography without it) and an <b>access password</b>: see the README.</p>
+      <div class="cta" style="justify-content: flex-start">
+        <a class="btn primary" href="https://github.com/teopost/scrigno#installazione">Installation guide →</a>
+        <a class="btn" href="https://github.com/teopost/scrigno">Go to GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#" style="font-size:16px"><img src="../assets/favicon.svg" alt="">Scrigno</a>
+    <div>License <a href="https://github.com/teopost/scrigno/blob/main/LICENSE">MIT</a> · © 2026 Stefano Teodorani</div>
+    <div>Always keep a backup of your database.</div>
+  </div>
+</footer>
+</body>
+</html>

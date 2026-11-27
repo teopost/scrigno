@@ -2,7 +2,7 @@
 // in titolo, utente, indirizzo, etichette, gruppo o note. I risultati con la parola nel titolo vengono prima.
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-// versione senza punteggiatura: "wifi" trova "Wi-Fi", "len2ssh" trova "len2 (SSH)"
+// versione senza punteggiatura: "wifi" trova "Wi-Fi", "nas1" trova "NAS-1"
 const squash = (s) => s.replace(/[^\p{L}\p{N}\s]/gu, '');
 
 export function indexEntries(entries) {

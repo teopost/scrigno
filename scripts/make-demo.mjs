@@ -48,7 +48,7 @@ add(g.Email, { title: 'Posta lavoro', user: 'm.rossi@azienda.example', pass: 'La
 add(g.Social, { title: 'Fotogram', user: 'mariorossi', pass: 'sole-mare-123', url: 'https://fotogram.example' });
 add(g.Social, { title: 'Forum chitarristi', user: 'mario_plays', pass: 'Fender1965', url: 'https://forum.chitarre.example', tags: ['musica'] });
 add(g.Lavoro, { title: 'Gestionale', user: 'mrossi', pass: 'G3st!onale', url: 'https://gestionale.azienda.example', tags: ['lavoro'] });
-add(g.Server, { title: 'len2 (SSH)', user: 'teopost', pass: 'esempio-non-reale', url: 'ssh://192.168.1.12', tags: ['lavoro', 'server'],
+add(g.Server, { title: 'Server di casa (SSH)', user: 'mario', pass: 'esempio-non-reale', url: 'ssh://192.168.1.10', tags: ['lavoro', 'server'],
   notes: 'Accesso solo con chiave. Password di riserva per la console fisica.' });
 add(g.Server, { title: 'Router di casa', user: 'admin', pass: 'Rtr-9xK2-pQ7m', url: 'http://192.168.1.1', tags: ['casa'] });
 add(g.Casa, { title: 'Wi-Fi di casa', user: '', pass: 'una-password-wifi-lunga', tags: ['casa', 'Preferiti'], custom: [['SSID', 'CasaRossi']] });

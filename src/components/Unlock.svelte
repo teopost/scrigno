@@ -6,7 +6,7 @@
 
   let { onunlocked } = $props();
 
-  // Archivi sul server: cartella vault/ servita da nginx (elenco JSON). Il file arriva cifrato e si decifra qui.
+  // Archivi sul server: cartella vault/ servita dal server (elenco JSON). Il file arriva cifrato e si decifra qui.
   const VAULT = './vault/';
   const LAST = 'scrigno.ultimo-archivio';
 

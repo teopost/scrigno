@@ -1,17 +1,19 @@
 # Scrigno: password manager web per file KeePass (.kdbx).
-# Gli archivi stanno in ./vault (fuori da git, dentro il backup restic di /srv/docker): l'app li scarica cifrati,
-# li decifra nel browser e li rimanda cifrati. Il server non vede mai password né contenuto: controlla solo che
-# nessuno sovrascriva modifiche altrui (ETag) e tiene le versioni precedenti in ./vault/.versioni.
-# Raggiungibile dalla LAN su https://<LAN_IP>/scrigno/ e da Internet su https://<PUBLIC_HOST>/ (record A dal ddns,
-# certificato jolly). Password d'accesso (basic auth di Traefik) TOLTA il 2026-11-27 su richiesta, solo per i test:
-# chiunque può scaricare e sovrascrivere gli archivi. Va rimessa (scrigno-auth nei due router) prima dell'archivio vero.
-# HTTPS obbligatorio: senza, il browser non mette a disposizione WebCrypto.
+# Gli archivi stanno in ./vault: l'app li scarica cifrati, li decifra nel browser e li rimanda cifrati.
+# Il server non vede mai password né contenuto: controlla solo che nessuno sovrascriva modifiche altrui (ETag)
+# e tiene le versioni precedenti in ./vault/.versioni.
+#
+# Il server non ha un login: chi lo raggiunge può scaricare gli archivi (cifrati) e salvarne di nuovi.
+# Per questo la porta è aperta solo su 127.0.0.1. Per usarlo da altri dispositivi mettilo dietro un reverse proxy
+# con HTTPS e una password d'accesso (vedi README): senza HTTPS il browser non mette a disposizione WebCrypto.
 name: scrigno
 
 services:
   scrigno:
     build: .
-    image: scrigno:local
+    # immagine locale (docker compose up -d --build) oppure quella pronta della CI:
+    # SCRIGNO_IMAGE=ghcr.io/teopost/scrigno:latest (docker compose pull && docker compose up -d)
+    image: ${SCRIGNO_IMAGE:-scrigno:local}
     container_name: scrigno
     restart: unless-stopped
     read_only: true
@@ -19,36 +21,15 @@ services:
     security_opt: [no-new-privileges:true]
     tmpfs:
       - /tmp
+    ports:
+      - "127.0.0.1:${SCRIGNO_PORT:-8080}:8080"
     environment:
+      # versioni precedenti di ogni archivio tenute in vault/.versioni
       KEEP_VERSIONS: ${KEEP_VERSIONS:-50}
+      # 1 = il server rifiuta ogni scrittura
+      READ_ONLY: ${READ_ONLY:-0}
     volumes:
       - ./vault:/srv/vault
-    networks: [proxy]
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=proxy
-      - traefik.http.routers.scrigno.rule=Host(`${LAN_IP:?imposta LAN_IP in .env}`) && PathPrefix(`/scrigno`)
-      - traefik.http.routers.scrigno.priority=50
-      - traefik.http.routers.scrigno.entrypoints=websecure
-      - traefik.http.routers.scrigno.middlewares=lan-only@file,scrigno-slash,scrigno-strip
-      - traefik.http.routers.scrigno.service=scrigno
-      # da Internet: nome proprio, niente lan-only, limite di richieste per IP prima della password d'accesso
-      - traefik.http.routers.scrigno-pub.rule=Host(`${PUBLIC_HOST:?imposta PUBLIC_HOST in .env}`)
-      - traefik.http.routers.scrigno-pub.entrypoints=websecure
-      - traefik.http.routers.scrigno-pub.middlewares=scrigno-limit
-      - traefik.http.routers.scrigno-pub.service=scrigno
-      - traefik.http.middlewares.scrigno-limit.ratelimit.average=120
-      - traefik.http.middlewares.scrigno-limit.ratelimit.period=1m
-      - traefik.http.middlewares.scrigno-limit.ratelimit.burst=60
-      # password d'accesso, oggi non usata da nessun router (utente e hash in .env, password in /root/scrigno-web-password.txt): protegge il file cifrato
-      # da chi lo raggiunge (LAN o Internet). Non sostituisce la password principale dell'archivio.
-      - traefik.http.middlewares.scrigno-auth.basicauth.users=${SCRIGNO_AUTH:?imposta SCRIGNO_AUTH in .env}
-      - traefik.http.middlewares.scrigno-auth.basicauth.removeheader=true
-      # /scrigno -> /scrigno/ (i percorsi dell'app sono relativi), poi si toglie il prefisso
-      - traefik.http.middlewares.scrigno-slash.redirectregex.regex=^(https?://[^/]+/scrigno)$$
-      - traefik.http.middlewares.scrigno-slash.redirectregex.replacement=$${1}/
-      - traefik.http.middlewares.scrigno-strip.stripprefix.prefixes=/scrigno
-      - traefik.http.services.scrigno.loadbalancer.server.port=8080
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 60s
@@ -56,7 +37,3 @@ services:
       retries: 3
       start_period: 20s
       start_interval: 2s
-
-networks:
-  proxy:
-    external: true

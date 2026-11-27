@@ -1,0 +1,51 @@
+# Sito del progetto su GitHub Pages: la landing (docs/) e, in demo/, l'app compilata.
+# La demo gira tutta nel browser: non c'è un server, quindi niente archivi sul server, solo l'archivio di prova
+# o un file aperto dal dispositivo (le modifiche si scaricano con «Scarica copia»).
+name: Sito e demo
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "src/**", "public/**", "index.html", "package*.json", "vite.config.js", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Prepara il sito
+        run: |
+          mkdir _site
+          cp -r docs/. _site/
+          cp -r dist _site/demo
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

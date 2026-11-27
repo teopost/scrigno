@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrigno - le tue password KeePass, nel browser</title>
+<meta name="description" content="Password manager web per file KeePass (.kdbx): apri e modifica le tue password dal browser, la decifratura avviene solo sul tuo dispositivo. Gratis e open source, sul tuo server.">
+<link rel="alternate" hreflang="it" href="https://teopost.github.io/scrigno/">
+<link rel="alternate" hreflang="en" href="https://teopost.github.io/scrigno/en/">
+<link rel="alternate" hreflang="x-default" href="https://teopost.github.io/scrigno/en/">
+<script>
+// Lingua: la scelta fatta con il pulsante IT/EN, altrimenti la prima tra italiano e inglese nelle lingue del browser
+(function () {
+  if (/bot|crawl|spider|slurp|facebookexternalhit|telegram|whatsapp|preview/i.test(navigator.userAgent)) return;
+  var saved = null;
+  try { saved = localStorage.getItem('scrigno.site.lang'); } catch (e) {}
+  if (saved === 'it') return;
+  if (saved === 'en') { location.replace('en/' + location.hash); return; }
+  var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  for (var i = 0; i < list.length; i++) {
+    if (/^it\b/i.test(list[i])) return;
+    if (/^en\b/i.test(list[i])) break;
+  }
+  location.replace('en/' + location.hash);
+})();
+</script>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Scrigno - le tue password KeePass, nel browser">
+<meta property="og:description" content="Apri e modifica il tuo archivio KeePass dal browser. Decifra solo sul tuo dispositivo. Gratis e open source.">
+<meta property="og:image" content="https://teopost.github.io/scrigno/assets/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Scrigno: elenco delle voci e dettaglio con codice 2FA">
+<meta property="og:site_name" content="Scrigno">
+<meta property="og:url" content="https://teopost.github.io/scrigno/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3d6df2">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/favicon.svg" alt="">Scrigno</a>
+    <div class="nav-links">
+      <a href="#funzionalita">Cosa fa</a>
+      <a href="#sicurezza">Sicurezza</a>
+      <a href="#installa">Installa</a>
+    </div>
+    <a class="lang" href="en/" hreflang="en" lang="en" title="English version" onclick="try{localStorage.setItem('scrigno.site.lang','en')}catch(e){}">EN</a>
+    <a class="btn small" href="https://github.com/teopost/scrigno">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+      <span>GitHub</span>
+    </a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="pill">Gratis · <b>Open source</b> · compatibile con KeePass</span>
+    <h1>Le tue password KeePass.<br><span>Ovunque, sempre cifrate.</span></h1>
+    <p class="lead">Apri e modifica il tuo archivio <code>.kdbx</code> dal browser del computer o del telefono.
+      Si decifra solo sul tuo dispositivo: il server tiene il file cifrato, e basta.</p>
+    <div class="cta">
+      <a class="btn primary" href="demo/">Prova la demo →</a>
+      <a class="btn" href="#installa">Installalo sul tuo server</a>
+    </div>
+    <p class="cta-note">La demo gira tutta nel tuo browser con un archivio di prova (password <code>demo</code>). Non salva niente.</p>
+  </div>
+  <div class="shot">
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span>Scrigno</span></div>
+      <img class="theme-light" src="assets/desktop-light.webp" width="2560" height="1600" alt="Scrigno: categorie a sinistra, elenco delle voci al centro e dettaglio della voce Banca Esempio con nome utente, password nascosta e codice 2FA.">
+      <img class="theme-dark" src="assets/desktop-dark.webp" width="2560" height="1600" alt="Scrigno con il tema scuro: categorie, elenco delle voci e dettaglio con codice 2FA." loading="lazy">
+    </div>
+  </div>
+</header>
+
+<section id="funzionalita">
+  <div class="wrap">
+    <div class="center">
+      <h2>Il tuo KeePass, finalmente comodo</h2>
+      <p class="sub">Lo stesso file che usi con KeePassXC, con un'interfaccia moderna che funziona ovunque ci sia un browser.</p>
+    </div>
+    <div class="grid">
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+        <h3>Decifra solo nel browser</h3>
+        <p>La password principale e il contenuto non lasciano mai il tuo dispositivo. Argon2 e AES girano in locale.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z"/></svg></div>
+        <h3>Compatibile con KeePassXC</h3>
+        <p>KDBX 3.1 e 4, password e file chiave. I file salvati da Scrigno si aprono in KeePassXC: lo verificano i test.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3>Codici 2FA</h3>
+        <p>Codici TOTP pronti da copiare, nei formati di KeePassXC, KeeOtp e KeePass 2.47, Steam compreso.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg></div>
+        <h3>Più dispositivi, nessuna modifica persa</h3>
+        <p>Se due dispositivi salvano insieme, Scrigno unisce le modifiche voce per voce invece di sovrascriverle.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg></div>
+        <h3>Cronologia e versioni</h3>
+        <p>Ogni voce tiene le sue versioni precedenti e il server conserva le ultime 50 copie dell'archivio.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+        <h3>Anche sul telefono</h3>
+        <p>Layout pensato per lo smartphone, tema chiaro e scuro, installabile come app (PWA).</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="sicurezza" style="padding-top: 24px">
+  <div class="wrap split">
+    <div>
+      <h2>Il server non sa cosa custodisce</h2>
+      <p class="sub">Scrigno scarica il file cifrato, lo apre nel browser e lo rimanda cifrato. Al server arrivano solo byte illeggibili.</p>
+      <ul class="points">
+        <li><b>Nessuna richiesta esterna.</b> Niente CDN, font remoti o icone scaricate dai siti: una CSP rigida lo impone.</li>
+        <li><b>Appunti svuotati</b> dopo 30 secondi e <b>blocco automatico</b> dopo 5 minuti di inattività.</li>
+        <li><b>Server minimo:</b> poche centinaia di righe di Node senza dipendenze, container in sola lettura e senza privilegi.</li>
+        <li><b>Scritture prudenti:</b> condizionate (nessuno sovrascrive le modifiche di un altro), atomiche e precedute da una copia.</li>
+      </ul>
+    </div>
+    <div class="flow" aria-label="Schema: il browser decifra, il server conserva solo il file cifrato">
+      <div class="row">
+        <div class="box"><b>Il tuo browser</b><small>password principale<br>decifra, mostra, modifica<br>cifra di nuovo</small></div>
+        <div class="arrows"><span>← .kdbx cifrato</span><span>.kdbx cifrato →</span></div>
+        <div class="box"><b>Il tuo server</b><small>conserva il file<br>controlla i conflitti<br>tiene le versioni</small></div>
+      </div>
+      <p class="lock" style="margin: 16px 0 0; text-align: center">La password principale non viaggia mai sulla rete.</p>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top: 24px">
+  <div class="wrap split rev">
+    <div>
+      <h2>Modifica come in KeePassXC</h2>
+      <p class="sub">Campi personalizzati e protetti, allegati, etichette, preferiti, gruppi da riordinare trascinando le voci.
+        Il generatore crea password robuste e ne misura la forza.</p>
+      <ul class="points">
+        <li><b>Cronologia della voce:</b> la versione precedente si conserva a ogni modifica.</li>
+        <li><b>Cestino</b> come in KeePass: una voce eliminata si può recuperare.</li>
+        <li><b>Scorciatoie:</b> <code>/</code> cerca, <code>N</code> nuova voce, <code>E</code> modifica, <code>Ctrl+S</code> salva.</li>
+      </ul>
+    </div>
+    <div class="frame"><img src="assets/editor.webp" width="2560" height="1600" loading="lazy" alt="Modifica della voce Banca Esempio con il generatore di password aperto: lunghezza 20, lettere, numeri e simboli."></div>
+  </div>
+</section>
+
+<section style="padding-top: 24px">
+  <div class="wrap split">
+    <div>
+      <h2>In tasca, come un'app</h2>
+      <p class="sub">Dal telefono si apre con un tocco e si installa sulla schermata iniziale. Il service worker tiene in cache solo l'app, mai l'archivio.</p>
+    </div>
+    <div class="phones">
+      <img src="assets/mobile-list.webp" width="1170" height="2532" loading="lazy" alt="Scrigno sul telefono: elenco delle voci con la ricerca.">
+      <img src="assets/mobile-detail.webp" width="1170" height="2532" loading="lazy" alt="Scrigno sul telefono: dettaglio della voce con il codice 2FA.">
+    </div>
+  </div>
+</section>
+
+<section id="installa" style="padding-top: 24px">
+  <div class="wrap">
+    <div class="install">
+      <h2>Sul tuo server, in due minuti</h2>
+      <p class="sub">Serve Docker. Metti i tuoi file <code>.kdbx</code> nella cartella <code>vault</code> e avvia.</p>
+<pre><span class="c"># scarica e prepara la cartella degli archivi</span>
+git clone https://github.com/teopost/scrigno && cd scrigno
+mkdir -p vault && cp ~/Passwords.kdbx vault/ && sudo chown -R 1000:1000 vault
+
+<span class="c"># avvia con l'immagine pronta (oppure: docker compose up -d --build)</span>
+SCRIGNO_IMAGE=ghcr.io/teopost/scrigno:latest docker compose up -d</pre>
+      <p class="sub">Si apre su <code>http://localhost:8080</code>. Per usarlo dagli altri dispositivi mettilo dietro un reverse proxy con
+        <b>HTTPS</b> (il browser non dà la crittografia senza) e una <b>password d'accesso</b>: la guida è nel README.</p>
+      <div class="cta" style="justify-content: flex-start">
+        <a class="btn primary" href="https://github.com/teopost/scrigno#installazione">Guida all'installazione →</a>
+        <a class="btn" href="https://github.com/teopost/scrigno">Vai su GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#" style="font-size:16px"><img src="assets/favicon.svg" alt="">Scrigno</a>
+    <div>Licenza <a href="https://github.com/teopost/scrigno/blob/main/LICENSE">MIT</a> · © 2026 Stefano Teodorani</div>
+    <div>Fai sempre una copia di sicurezza del tuo archivio.</div>
+  </div>
+</footer>
+</body>
+</html>

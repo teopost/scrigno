@@ -2,7 +2,7 @@
 
 - È un password manager: la sicurezza viene prima delle funzioni.
   - La decifratura avviene solo nel browser. Il server non deve mai ricevere la password principale o il contenuto in chiaro.
-  - Niente script esterni, CDN, font remoti o icone scaricate dai siti. Non allentare la CSP in `nginx.conf` senza motivo scritto.
+  - Niente script esterni, CDN, font remoti o icone scaricate dai siti. Non allentare la CSP in `server/server.mjs` senza motivo scritto.
   - Mai `{@html}` con dati dell'archivio. I link si aprono solo con `safeHref` (http/https).
   - I valori protetti restano `ProtectedValue` e si decifrano solo quando servono (`reveal`).
 - Il server (`server/server.mjs`) usa solo moduli standard di Node: niente dipendenze. Ogni scrittura resta
