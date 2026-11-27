@@ -9,6 +9,7 @@
   import { search, indexEntries } from './lib/search.js';
   import { entryForm, saveEntry, deleteEntry, createGroup, attachmentData, moveEntry } from './lib/edit.js';
   import { pushVault } from './lib/sync.js';
+  import { exportPasskey, passkeyFileName } from './lib/passkey.js';
   import { ui, clearClipboard, showToast } from './lib/ui.svelte.js';
 
   const AUTO_LOCK_MINUTES = 5;
@@ -28,12 +29,14 @@
 
   const counts = $derived(vault ? {
     fav: vault.entries.filter((e) => e.favorite).length,
-    otp: vault.entries.filter((e) => e.otp && !e.otp.error).length
-  } : { fav: 0, otp: 0 });
+    otp: vault.entries.filter((e) => e.otp && !e.otp.error).length,
+    passkey: vault.entries.filter((e) => e.passkey).length
+  } : { fav: 0, otp: 0, passkey: 0 });
 
   const inFilter = (e, f) => {
     if (f.type === 'fav') return e.favorite;
     if (f.type === 'otp') return e.otp && !e.otp.error;
+    if (f.type === 'passkey') return !!e.passkey;
     if (f.type === 'tag') return e.tags.includes(f.id);
     if (f.type === 'group') {
       const g = vault.groups.find((x) => x.id === f.id);
@@ -47,6 +50,7 @@
   const listTitle = $derived(
     filter.type === 'fav' ? 'Preferiti'
     : filter.type === 'otp' ? 'Con codice 2FA'
+    : filter.type === 'passkey' ? 'Con passkey'
     : filter.type === 'tag' ? filter.id
     : filter.type === 'group' ? (vault?.groups.find((g) => g.id === filter.id)?.name ?? 'Gruppo')
     : 'Tutte le voci'
@@ -125,6 +129,19 @@
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([data]));
     a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }
+
+  // il file .passkey contiene la chiave privata in chiaro: si chiede conferma prima di scaricarlo
+  function downloadPasskey() {
+    const entry = vault.entries.find((e) => e.id === selectedId);
+    if (!entry?.passkey) return;
+    if (!confirm('Il file .passkey contiene la chiave privata NON cifrata: chi lo ottiene può accedere al sito al posto tuo.\n\n'
+      + 'Importalo subito (KeePassXC: Archivio › Importa passkey) e poi cancellalo. Continuare?')) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([exportPasskey(entry.passkey, entry.url)], { type: 'application/json' }));
+    a.download = passkeyFileName(entry.passkey);
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   }
@@ -268,7 +285,7 @@
         {/key}
       {:else if selected}
         {#key selected.id}
-          <EntryDetail entry={selected} onback={() => (showDetail = false)} onedit={() => startEdit(selected.id)} ondownload={downloadAttachment} />
+          <EntryDetail entry={selected} onback={() => (showDetail = false)} onedit={() => startEdit(selected.id)} ondownload={downloadAttachment} onexportpasskey={downloadPasskey} />
         {/key}
       {:else}
         <div class="placeholder"><Icon name="lock" size={40} /><p>Seleziona una voce</p></div>

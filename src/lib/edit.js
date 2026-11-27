@@ -4,6 +4,7 @@
 import kdbxweb from 'kdbxweb';
 import { OTP_FIELDS, FAVORITE_TAGS, reveal } from './kdbx.js';
 import { parseOtp, otpUri, base32Decode } from './totp.js';
+import { isPasskeyField, parsePasskeyFile, writePasskey, clearPasskey, passkeyOf, PASSKEY_TAG } from './passkey.js';
 
 const STANDARD = new Set(['Title', 'UserName', 'Password', 'URL', 'Notes']);
 const P = (s) => kdbxweb.ProtectedValue.fromString(s);
@@ -11,7 +12,7 @@ const P = (s) => kdbxweb.ProtectedValue.fromString(s);
 /** Dati del modulo di modifica per una voce (o vuoti per una voce nuova). */
 export function entryForm(entry, defaultGroupId) {
   if (!entry) {
-    return { title: '', username: '', password: '', url: '', notes: '', tags: [], favorite: false, custom: [], otp: '', originalOtp: '', groupId: defaultGroupId, attachments: [] };
+    return { title: '', username: '', password: '', url: '', notes: '', tags: [], favorite: false, custom: [], otp: '', originalOtp: '', groupId: defaultGroupId, attachments: [], ...NO_PASSKEY };
   }
   const otp = entry.otpRaw || (entry.otp && !entry.otp.error ? otpUri(entry.otp, entry.title) : '');
   return {
@@ -26,17 +27,31 @@ export function entryForm(entry, defaultGroupId) {
     otp,
     originalOtp: otp,
     groupId: entry.groupId,
-    attachments: [...entry.attachments]
+    attachments: [...entry.attachments],
+    passkey: entry.passkey ? passkeySummary(entry.passkey) : null,
+    passkeyAction: 'keep',
+    passkeyFile: ''
   };
+}
+
+// passkeyAction: keep (lascia com'è) | remove (toglie) | import (sostituisce con passkeyFile, il contenuto del .passkey)
+const NO_PASSKEY = { passkey: null, passkeyAction: 'keep', passkeyFile: '' };
+
+/** Dati della passkey visibili nel modulo (mai la chiave privata). */
+export function passkeySummary(pk) {
+  return { relyingParty: pk.relyingParty, username: pk.username, credentialId: pk.credentialId, algorithm: pk.algorithm };
 }
 
 /** Controlla il modulo: restituisce un messaggio di errore o null. */
 export function validateForm(form) {
   if (!form.title.trim()) return 'Il titolo è obbligatorio.';
   const keys = form.custom.map((c) => c.key.trim()).filter(Boolean);
-  if (keys.some((k) => STANDARD.has(k) || OTP_FIELDS.has(k))) return 'Un campo personalizzato usa un nome riservato.';
+  if (keys.some((k) => STANDARD.has(k) || OTP_FIELDS.has(k) || isPasskeyField(k))) return 'Un campo personalizzato usa un nome riservato.';
   if (new Set(keys).size !== keys.length) return 'Due campi personalizzati hanno lo stesso nome.';
   if (form.otp.trim() && normalizeOtp(form.otp, form.title) === null) return 'Codice 2FA non valido: incolla il link otpauth:// o il segreto.';
+  if (form.passkeyAction === 'import') {
+    try { parsePasskeyFile(form.passkeyFile); } catch (e) { return e.message; }
+  }
   return null;
 }
 
@@ -63,6 +78,8 @@ export function normalizeOtp(input, title) {
  * @returns {Promise<string>} id della voce
  */
 export async function saveEntry(db, refs, id, form, files = { add: [] }) {
+  // la passkey si legge prima di toccare la voce: un file non valido non deve lasciarla a metà
+  const imported = form.passkeyAction === 'import' ? parsePasskeyFile(form.passkeyFile).passkey : null;
   const group = refs.groups.get(form.groupId) || db.getDefaultGroup();
   let e;
   if (id) {
@@ -80,7 +97,7 @@ export async function saveEntry(db, refs, id, form, files = { add: [] }) {
   f.set('Notes', form.notes);
 
   // campi personalizzati: si riscrivono tutti
-  for (const k of [...f.keys()]) if (!STANDARD.has(k) && !OTP_FIELDS.has(k)) f.delete(k);
+  for (const k of [...f.keys()]) if (!STANDARD.has(k) && !OTP_FIELDS.has(k) && !isPasskeyField(k)) f.delete(k);
   for (const c of form.custom) {
     const key = c.key.trim();
     if (key) f.set(key, c.protected ? P(c.value) : c.value);
@@ -96,8 +113,16 @@ export async function saveEntry(db, refs, id, form, files = { add: [] }) {
   // etichette, con i preferiti come etichetta "Preferiti"
   const tags = form.tags.map((t) => t.trim()).filter((t) => t && !FAVORITE_TAGS.has(t.toLowerCase()));
   const keptFav = (e.tags || []).filter((t) => FAVORITE_TAGS.has(t.toLowerCase()));
+  const isPkTag = (t) => t.toLowerCase() === PASSKEY_TAG.toLowerCase();
+  const keptPk = (e.tags || []).filter(isPkTag);
   if (form.favorite) tags.push(keptFav[0] || 'Preferiti');
+  // l'etichetta Passkey non è nel modulo (l'app la nasconde): resta finché la voce ha la passkey
   e.tags = [...new Set(tags)];
+  if (passkeyOf(f) && keptPk.length && !e.tags.some(isPkTag)) e.tags = [...e.tags, keptPk[0]];
+
+  // passkey
+  if (imported) writePasskey(e, imported);
+  else if (form.passkeyAction === 'remove') clearPasskey(e);
 
   // allegati: rimossi quelli non più nel modulo, aggiunti i nuovi
   for (const name of [...e.binaries.keys()]) if (!form.attachments.includes(name)) e.binaries.delete(name);

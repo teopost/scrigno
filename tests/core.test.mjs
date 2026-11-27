@@ -22,6 +22,9 @@ test('apre l\'archivio di prova e mappa le voci', async () => {
   assert.deepEqual(m.entries.find((e) => e.title === 'Codici di recupero').attachments, ['codici-recupero.txt']);
   assert.deepEqual(m.groups.find((g) => g.name === 'Server').path, ['Lavoro', 'Server']);
   assert.equal(m.groups.find((g) => g.name === 'Lavoro').total, 3);
+  const foto = m.entries.find((e) => e.title === 'Fotogram');
+  assert.equal(foto.passkey.relyingParty, 'fotogram.example', 'passkey di prova nel formato di KeePassXC');
+  assert.deepEqual(foto.tags, []);
 });
 
 test('password sbagliata: messaggio chiaro', async () => {
